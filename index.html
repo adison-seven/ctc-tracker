@@ -906,6 +906,108 @@
     let currentWorkspaceTab = 1;
     let activeWarrantPreviewIndex = 0;
 
+    // Personal Firebase Config (ctc-tracker-db)
+    const PERSONAL_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAvTDXv4gM7LprO486aCBgg69kE27bLOZo",
+      authDomain: "ctc-tracker-db.firebaseapp.com",
+      projectId: "ctc-tracker-db",
+      storageBucket: "ctc-tracker-db.firebasestorage.app",
+      messagingSenderId: "1013839866718",
+      appId: "1:1013839866718:web:f88e4226e39f8c07f7bdcf",
+      measurementId: "G-707E5LXE81"
+    };
+
+    const TAB_DEFINITIONS = [
+      { id: 1, label: '1. ประวัติบุคคล', icon: 'fa-id-card' },
+      { id: 2, label: '2. ที่อยู่', icon: 'fa-location-dot' },
+      { id: 3, label: '3. โซเชียล', icon: 'fa-share-nodes' },
+      { id: 4, label: '4. บุคคลใกล้ชิด', icon: 'fa-users' },
+      { id: 5, label: '5. ยานพาหนะ', icon: 'fa-car' },
+      { id: 6, label: '6. พัสดุ', icon: 'fa-box-open' },
+      { id: 7, label: '7. หมายจับ', icon: 'fa-gavel' },
+      { id: 8, label: '8. ข้อมูลเพิ่มเติม', icon: 'fa-folder-plus' },
+      { id: 9, label: '9. ไทม์ไลน์', icon: 'fa-clock-rotate-left' },
+      { id: 10, label: '10. แผนผังเชื่อมโยง', icon: 'fa-diagram-project' }
+    ];
+
+    const CATEGORY_CONFIG = {
+      2: {
+        key: 'addresses',
+        title: '2. รายการที่อยู่ & แหล่งกบดาน',
+        subtitle: 'บันทึกที่อยู่ตามทะเบียนราษฎร ที่พักปัจจุบัน ห้องเช่า และพิกัดแผนที่',
+        icon: 'fa-location-dot',
+        hasPhoto: false,
+        hasMap: true,
+        hasLink: false,
+        f1Label: 'ประเภทสถานที่ / จุดสังเกต',
+        f1Ph: 'เช่น บ้านพักอาศัย / ห้องเช่า / แหล่งกบดาน',
+        f2Label: 'รายละเอียดที่อยู่เต็ม',
+        f2Ph: 'บ้านเลขที่ หมู่ ซอย ถนน ตำบล อำเภอ จังหวัด',
+        f3Label: 'พิกัด GPS / ลิงก์ Google Maps',
+        f3Ph: 'วางลิงก์ Google Maps หรือ 13.7563, 100.5018'
+      },
+      3: {
+        key: 'socials',
+        title: '3. ข้อมูลทางโซเชียลทั้งหมด',
+        subtitle: 'รวบรวมบัญชี Facebook, Line ID, TikTok, Instagram และเบอร์/อีเมลที่ผูกบัญชี',
+        icon: 'fa-share-nodes',
+        hasPhoto: false,
+        hasMap: false,
+        hasLink: true,
+        f1Label: 'แพลตฟอร์มโซเชียล',
+        f1Ph: 'เช่น Facebook / Line ID / TikTok / Instagram',
+        f2Label: 'ชื่อบัญชี / ID / เบอร์โทรที่ผูกไว้',
+        f2Ph: 'เช่น ID: chai_8899 (ผูกเบอร์ 089-XXX-XXXX)',
+        f3Label: 'ลิงก์โปรไฟล์ (URL)',
+        f3Ph: 'https://www.facebook.com/...'
+      },
+      4: {
+        key: 'associates',
+        title: '4. บุคคลใกล้ชิด & เครือข่าย',
+        subtitle: 'บันทึกข้อมูลญาติ แฟน เพื่อนสนิท ผู้ร่วมขบวนการ พร้อมรูปถ่ายและพิกัดติดต่อ',
+        icon: 'fa-users',
+        hasPhoto: true,
+        hasMap: true,
+        hasLink: false,
+        f1Label: 'ชื่อ - นามสกุล & ความสัมพันธ์',
+        f1Ph: 'เช่น น.ส.วิภาวี ศรีสุข (ภรรยา / ผู้ร่วมเครือข่าย)',
+        f2Label: 'เบอร์โทร / เลขบัตรประชาชน / รายละเอียด',
+        f2Ph: 'โทร 081-XXX-XXXX • เลขบัตร 1-XXXX-XXXXX-XX-X',
+        f3Label: 'ที่อยู่ / พิกัด Google Maps',
+        f3Ph: 'ที่อยู่ติดต่อ หรือวางลิงก์ Google Maps'
+      },
+      5: {
+        key: 'vehicles',
+        title: '5. ยานพาหนะที่ครอบครอง / ใช้งาน',
+        subtitle: 'บันทึกหมายเลขทะเบียน ยี่ห้อ รุ่น สี ผู้ครอบครอง และจุดพบเห็นล่าสุด',
+        icon: 'fa-car',
+        hasPhoto: false,
+        hasMap: false,
+        hasLink: false,
+        f1Label: 'หมายเลขทะเบียน & จังหวัด',
+        f1Ph: 'เช่น กข 8899 พระนครศรีอยุธยา',
+        f2Label: 'ประเภทรถ / ยี่ห้อ / รุ่น / สี',
+        f2Ph: 'เช่น รถยนต์กระบะ Isuzu D-Max 4 ประตู สีดำ',
+        f3Label: 'ผู้ครอบครอง / จุดพบเห็น / หมายเหตุ',
+        f3Ph: 'ระบุชื่อผู้ถือกรรมสิทธิ์ หรือจุดที่กล้องตรวจพบ'
+      },
+      6: {
+        key: 'parcels',
+        title: '6. ข้อมูลพัสดุ & การจัดส่ง',
+        subtitle: 'บันทึกเลขพัสดุ บริษัทขนส่ง ชื่อ-เบอร์โทรผู้รับ/ผู้ส่ง และพิกัดจุดรับพัสดุ',
+        icon: 'fa-box-open',
+        hasPhoto: false,
+        hasMap: true,
+        hasLink: false,
+        f1Label: 'บริษัทขนส่ง & หมายเลขพัสดุ (Tracking)',
+        f1Ph: 'เช่น Flash Express • TH0123456789A',
+        f2Label: 'ข้อมูลผู้รับ / ผู้ส่ง / เบอร์ติดต่อ',
+        f2Ph: 'เช่น ผู้รับ นายสมชาย โทร 089-XXX-XXXX',
+        f3Label: 'ที่อยู่จัดส่ง & พิกัด Google Maps',
+        f3Ph: 'ที่อยู่ปลายทาง หรือวางลิงก์ Google Maps'
+      }
+    };
+
     // Expose functions to global window for inline onclick handlers
     window.handleLoginSubmit = handleLoginSubmit;
     window.toggleLoginPassword = toggleLoginPassword;
@@ -947,6 +1049,14 @@
     window.printSingleWarrantCard = printSingleWarrantCard;
     window.addExtraNoteRow = addExtraNoteRow;
     window.handleExtraNoteFileUpload = handleExtraNoteFileUpload;
+    window.saveExtraNotesPanel = saveExtraNotesPanel;
+    window.addTimelineRow = addTimelineRow;
+    window.openTimelineRowMap = openTimelineRowMap;
+    window.saveTimelinePanel = saveTimelinePanel;
+    window.renderLinkAnalysisGraph = renderLinkAnalysisGraph;
+    window.printFullDossier = printFullDossier;
+    window.printTargetById = printTargetById;
+
     // ==================== 3D CTC FAVICON & MOBILE HOME SCREEN ICON ====================
     function apply3DCTCFavicon() {
       // Draw a high-resolution 512x512 3D Embossed CTC PNG icon via Canvas for iOS/Android Home Screen & Favicon
@@ -1184,13 +1294,10 @@
 
     async function initCloudSync() {
       try {
-        if (typeof __firebase_config === 'undefined') {
-          targetsData = getDefaultTargets();
-          renderDashboard();
-          updateSyncBadge('โหมดออฟไลน์ (พร้อมซิงค์เมื่อออนไลน์)', false);
-          return;
-        }
-        const firebaseConfig = JSON.parse(__firebase_config);
+        const firebaseConfig = (typeof __firebase_config !== 'undefined')
+          ? JSON.parse(__firebase_config)
+          : PERSONAL_FIREBASE_CONFIG;
+
         const app = initializeApp(firebaseConfig);
         db = getFirestore(app);
         auth = getAuth(app);
@@ -1205,6 +1312,7 @@
           currentUser = user;
           if (!user) return;
           subscribeTargetsCollection();
+          subscribePersonalCredentials();
         });
       } catch (err) {
         console.error('Cloud init error:', err);
@@ -1212,6 +1320,23 @@
         renderDashboard();
         updateSyncBadge('เชื่อมต่อคลาวด์ไม่สำเร็จ', false);
       }
+    }
+
+    function subscribePersonalCredentials() {
+      if (!db || !currentUser) return;
+      const secRef = doc(db, 'artifacts', appId, 'public', 'data', 'ctc_settings', 'personal_auth');
+      onSnapshot(
+        secRef,
+        (docSnap) => {
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            if (data && data.username && data.password) {
+              window._ctcMemCreds = { username: data.username, password: data.password };
+            }
+          }
+        },
+        (err) => console.error('Credentials sync error:', err)
+      );
     }
 
     function subscribeTargetsCollection() {
@@ -2650,6 +2775,10 @@
                 username: parsed.credentials.username,
                 password: parsed.credentials.password
               };
+              if (db && currentUser) {
+                const secRef = doc(db, 'artifacts', appId, 'public', 'data', 'ctc_settings', 'personal_auth');
+                setDoc(secRef, window._ctcMemCreds).catch(() => {});
+              }
               syncedCredentials = true;
             }
           }
