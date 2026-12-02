@@ -185,6 +185,12 @@
           <span id="syncStatusText">ซิงค์คลาวด์ทันที</span>
         </button>
 
+        <button onclick="copyWebLinkForTeam()" title="คัดลอกลิงก์หน้าเว็บสำหรับส่งให้ทีมงานเปิดดูในมือถือ"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-500/10 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/20 transition">
+          <i data-lucide="link" class="w-3.5 h-3.5"></i>
+          <span>คัดลอกลิงก์ส่งทีม</span>
+        </button>
+
         <button id="modeToggleBtn" onclick="toggleReadOnlyMode()"
           class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-amber-500/10 text-amber-300 border border-amber-500/30 hover:bg-amber-500/20 transition">
           <i data-lucide="monitor" id="modeIcon" class="w-3.5 h-3.5"></i>
@@ -380,7 +386,7 @@
   <!-- HIDDEN PRINT AREA -->
   <div id="printArea" class="hidden"></div>
 
-  <!-- FIREBASE & APPLICATION SCRIPT -->
+  <!-- BOOTSTRAP -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -615,6 +621,17 @@
     window.lockApp = function () {
       document.getElementById('lockScreen').classList.remove('hidden');
       document.getElementById('loginPassword').value = '';
+    };
+
+    window.copyWebLinkForTeam = function () {
+      const url = 'https://adison-seven.github.io/ctc-tracker/';
+      const tempInput = document.createElement('input');
+      tempInput.value = url;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('คัดลอกลิงก์เรียบร้อย! นำไปวางส่งให้ทีมงานได้ทันที', 'success');
     };
 
     window.openPasswordModal = function () {
