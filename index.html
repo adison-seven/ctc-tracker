@@ -781,26 +781,26 @@
         </div>
 
         <!-- BOTTOM PAGE NAVIGATION BAR (PREVIOUS / NEXT TAB) -->
-        <div class="mt-6 pt-4 border-t border-charcoal-700 flex items-center justify-between gap-3">
+        <div id="ws-bottom-nav-bar" class="sticky bottom-2 z-20 mt-6 pt-3 pb-3 px-3 rounded-2xl bg-charcoal-950/95 backdrop-blur border border-orange-500/40 shadow-2xl flex items-center justify-between gap-2">
           <button
             type="button"
             id="ws-prev-btn"
             onclick="goPrevWorkspacePage()"
-            class="rounded-xl bg-charcoal-800 hover:bg-charcoal-700 disabled:opacity-40 disabled:pointer-events-none border border-charcoal-600 text-white text-xs sm:text-sm font-medium px-4 py-3 transition flex items-center gap-2 cursor-pointer"
+            class="flex-1 sm:flex-none rounded-xl bg-charcoal-800 hover:bg-charcoal-700 disabled:opacity-40 disabled:pointer-events-none border border-charcoal-600 text-white text-xs sm:text-sm font-medium px-3.5 py-3 transition flex items-center justify-center sm:justify-start gap-2 cursor-pointer"
           >
             <i class="fa-solid fa-chevron-left text-orange-400"></i>
-            <span id="ws-prev-label">หน้าก่อนหน้า</span>
+            <span id="ws-prev-label" class="truncate">หน้าก่อนหน้า</span>
           </button>
 
-          <span id="ws-bottom-indicator" class="text-xs text-gray-400 font-medium hidden sm:inline">หน้า 1 / 10</span>
+          <span id="ws-bottom-indicator" class="text-xs text-orange-300 font-semibold px-2 shrink-0">1 / 10</span>
 
           <button
             type="button"
             id="ws-next-btn"
             onclick="goNextWorkspacePage()"
-            class="rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:pointer-events-none text-white text-xs sm:text-sm font-semibold px-4 py-3 shadow-md shadow-orange-600/20 transition flex items-center gap-2 cursor-pointer"
+            class="flex-1 sm:flex-none rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:pointer-events-none text-white text-xs sm:text-sm font-semibold px-4 py-3 shadow-md shadow-orange-600/25 transition flex items-center justify-center sm:justify-end gap-2 cursor-pointer"
           >
-            <span id="ws-next-label">หน้าถัดไป</span>
+            <span id="ws-next-label" class="truncate">ถัดไป: 2. ที่อยู่</span>
             <i class="fa-solid fa-chevron-right"></i>
           </button>
         </div>
@@ -1855,7 +1855,7 @@
         nextLabel.textContent = nextTab ? `ถัดไป: ${nextTab.label}` : 'หน้าสุดท้ายแล้ว';
       }
       if (indicator) {
-        indicator.textContent = `หน้า ${tabId} / ${TAB_DEFINITIONS.length}`;
+        indicator.textContent = `${tabId} / ${TAB_DEFINITIONS.length}`;
       }
     }
 
