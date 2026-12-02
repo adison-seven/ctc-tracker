@@ -780,6 +780,31 @@
           </div>
         </div>
 
+        <!-- BOTTOM PAGE NAVIGATION BAR (PREVIOUS / NEXT TAB) -->
+        <div class="mt-6 pt-4 border-t border-charcoal-700 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            id="ws-prev-btn"
+            onclick="goPrevWorkspacePage()"
+            class="rounded-xl bg-charcoal-800 hover:bg-charcoal-700 disabled:opacity-40 disabled:pointer-events-none border border-charcoal-600 text-white text-xs sm:text-sm font-medium px-4 py-3 transition flex items-center gap-2 cursor-pointer"
+          >
+            <i class="fa-solid fa-chevron-left text-orange-400"></i>
+            <span id="ws-prev-label">หน้าก่อนหน้า</span>
+          </button>
+
+          <span id="ws-bottom-indicator" class="text-xs text-gray-400 font-medium hidden sm:inline">หน้า 1 / 10</span>
+
+          <button
+            type="button"
+            id="ws-next-btn"
+            onclick="goNextWorkspacePage()"
+            class="rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:pointer-events-none text-white text-xs sm:text-sm font-semibold px-4 py-3 shadow-md shadow-orange-600/20 transition flex items-center gap-2 cursor-pointer"
+          >
+            <span id="ws-next-label">หน้าถัดไป</span>
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+
       </div>
     </section>
   </div>
@@ -1042,6 +1067,8 @@
     window.clearSearch = clearSearch;
     window.openTargetWorkspace = openTargetWorkspace;
     window.switchWorkspacePage = switchWorkspacePage;
+    window.goPrevWorkspacePage = goPrevWorkspacePage;
+    window.goNextWorkspacePage = goNextWorkspacePage;
     window.openTargetModal = openTargetModal;
     window.closeTargetModal = closeTargetModal;
     window.saveTargetModal = saveTargetModal;
@@ -1784,6 +1811,7 @@
     function switchWorkspacePage(tabId) {
       currentWorkspaceTab = tabId;
       renderWorkspaceTabs();
+      updateBottomPageNav(tabId);
 
       document.querySelectorAll('.ws-page').forEach(el => el.classList.add('hidden'));
 
@@ -1805,6 +1833,43 @@
       } else if (tabId === 10) {
         document.getElementById('ws-page-10').classList.remove('hidden');
         renderLinkAnalysisGraph();
+      }
+    }
+
+    function updateBottomPageNav(tabId) {
+      const prevBtn = document.getElementById('ws-prev-btn');
+      const nextBtn = document.getElementById('ws-next-btn');
+      const prevLabel = document.getElementById('ws-prev-label');
+      const nextLabel = document.getElementById('ws-next-label');
+      const indicator = document.getElementById('ws-bottom-indicator');
+
+      const prevTab = TAB_DEFINITIONS.find(t => t.id === tabId - 1);
+      const nextTab = TAB_DEFINITIONS.find(t => t.id === tabId + 1);
+
+      if (prevBtn && prevLabel) {
+        prevBtn.disabled = !prevTab;
+        prevLabel.textContent = prevTab ? prevTab.label : 'หน้าแรกสุด';
+      }
+      if (nextBtn && nextLabel) {
+        nextBtn.disabled = !nextTab;
+        nextLabel.textContent = nextTab ? `ถัดไป: ${nextTab.label}` : 'หน้าสุดท้ายแล้ว';
+      }
+      if (indicator) {
+        indicator.textContent = `หน้า ${tabId} / ${TAB_DEFINITIONS.length}`;
+      }
+    }
+
+    function goPrevWorkspacePage() {
+      if (currentWorkspaceTab > 1) {
+        switchWorkspacePage(currentWorkspaceTab - 1);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function goNextWorkspacePage() {
+      if (currentWorkspaceTab < TAB_DEFINITIONS.length) {
+        switchWorkspacePage(currentWorkspaceTab + 1);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     }
 
