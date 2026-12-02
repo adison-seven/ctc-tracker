@@ -780,33 +780,38 @@
           </div>
         </div>
 
-        <!-- BOTTOM PAGE NAVIGATION BAR (PREVIOUS / NEXT TAB) -->
-        <div id="ws-bottom-nav-bar" class="sticky bottom-2 z-20 mt-6 pt-3 pb-3 px-3 rounded-2xl bg-charcoal-950/95 backdrop-blur border border-orange-500/40 shadow-2xl flex items-center justify-between gap-2">
-          <button
-            type="button"
-            id="ws-prev-btn"
-            onclick="goPrevWorkspacePage()"
-            class="flex-1 sm:flex-none rounded-xl bg-charcoal-800 hover:bg-charcoal-700 disabled:opacity-40 disabled:pointer-events-none border border-charcoal-600 text-white text-xs sm:text-sm font-medium px-3.5 py-3 transition flex items-center justify-center sm:justify-start gap-2 cursor-pointer"
-          >
-            <i class="fa-solid fa-chevron-left text-orange-400"></i>
-            <span id="ws-prev-label" class="truncate">หน้าก่อนหน้า</span>
-          </button>
-
-          <span id="ws-bottom-indicator" class="text-xs text-orange-300 font-semibold px-2 shrink-0">1 / 10</span>
-
-          <button
-            type="button"
-            id="ws-next-btn"
-            onclick="goNextWorkspacePage()"
-            class="flex-1 sm:flex-none rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:pointer-events-none text-white text-xs sm:text-sm font-semibold px-4 py-3 shadow-md shadow-orange-600/25 transition flex items-center justify-center sm:justify-end gap-2 cursor-pointer"
-          >
-            <span id="ws-next-label" class="truncate">ถัดไป: 2. ที่อยู่</span>
-            <i class="fa-solid fa-chevron-right"></i>
-          </button>
-        </div>
+        <!-- Spacer for Fixed Bottom Bar -->
+        <div class="h-16"></div>
 
       </div>
     </section>
+
+    <!-- FIXED BOTTOM PAGE NAVIGATION BAR (ALWAYS VISIBLE WHEN IN WORKSPACE) -->
+    <div id="ws-bottom-nav-bar" class="hidden fixed bottom-0 inset-x-0 z-40 bg-charcoal-950/95 backdrop-blur-md border-t border-orange-500/50 px-3 sm:px-6 py-2.5 shadow-[0_-8px_24px_rgba(0,0,0,0.75)]">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+        <button
+          type="button"
+          id="ws-prev-btn"
+          onclick="goPrevWorkspacePage()"
+          class="flex-1 sm:flex-none rounded-xl bg-charcoal-800 hover:bg-charcoal-700 disabled:opacity-40 disabled:pointer-events-none border border-charcoal-600 text-white text-xs sm:text-sm font-medium px-3.5 py-2.5 transition flex items-center justify-center sm:justify-start gap-2 cursor-pointer"
+        >
+          <i class="fa-solid fa-chevron-left text-orange-400"></i>
+          <span id="ws-prev-label" class="truncate">หน้าก่อนหน้า</span>
+        </button>
+
+        <span id="ws-bottom-indicator" class="text-xs sm:text-sm text-orange-300 font-bold px-2 shrink-0">1 / 10</span>
+
+        <button
+          type="button"
+          id="ws-next-btn"
+          onclick="goNextWorkspacePage()"
+          class="flex-1 sm:flex-none rounded-xl bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:pointer-events-none text-white text-xs sm:text-sm font-semibold px-4 py-2.5 shadow-md shadow-orange-600/30 transition flex items-center justify-center sm:justify-end gap-2 cursor-pointer"
+        >
+          <span id="ws-next-label" class="truncate">ถัดไป: 2. ที่อยู่</span>
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== MODAL: ADD NEW TARGET ==================== -->
@@ -1761,6 +1766,8 @@
       currentTargetId = targetId;
       document.getElementById('dashboard-view').classList.add('hidden');
       document.getElementById('workspace-view').classList.remove('hidden');
+      const bottomBar = document.getElementById('ws-bottom-nav-bar');
+      if (bottomBar) bottomBar.classList.remove('hidden');
 
       updateWorkspaceHeader(target);
       renderWorkspaceTabs();
@@ -1771,6 +1778,8 @@
       currentTargetId = null;
       document.getElementById('workspace-view').classList.add('hidden');
       document.getElementById('dashboard-view').classList.remove('hidden');
+      const bottomBar = document.getElementById('ws-bottom-nav-bar');
+      if (bottomBar) bottomBar.classList.add('hidden');
       renderDashboard();
     }
 
