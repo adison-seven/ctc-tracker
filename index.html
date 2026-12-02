@@ -182,7 +182,7 @@
         <button id="syncStatusBadge" onclick="forceManualSync()" title="คลิกเพื่อบังคับซิงค์ข้อมูลล่าสุดทันที"
           class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 transition">
           <i data-lucide="refresh-cw" id="syncIcon" class="w-3.5 h-3.5"></i>
-          <span id="syncStatusText">พร้อมใช้งาน</span>
+          <span id="syncStatusText">ซิงค์คลาวด์ทันที</span>
         </button>
 
         <button id="modeToggleBtn" onclick="toggleReadOnlyMode()"
@@ -386,15 +386,15 @@
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-   const firebaseConfig = {
-  apiKey: "AIzaSyAvTDXv4gM7LprO486aCBgg69kE27bLOZo",
-  authDomain: "ctc-tracker-db.firebaseapp.com",
-  projectId: "ctc-tracker-db",
-  storageBucket: "ctc-tracker-db.firebasestorage.app",
-  messagingSenderId: "1013839866718",
-  appId: "1:1013839866718:web:f88e4226e39f8c07f7bdcf",
-  measurementId: "G-707E5LXE81"
-};
+    const firebaseConfig = {
+      apiKey: "AIzaSyAvTDXv4gM7LprO486aCBgg69kE27bLOZo",
+      authDomain: "ctc-tracker-db.firebaseapp.com",
+      projectId: "ctc-tracker-db",
+      storageBucket: "ctc-tracker-db.firebasestorage.app",
+      messagingSenderId: "1013839866718",
+      appId: "1:1013839866718:web:f88e4226e39f8c07f7bdcf",
+      measurementId: "G-707E5LXE81"
+    };
 
     const appId = 'ctc-tracker-prod';
 
@@ -430,10 +430,6 @@
     async function initCloudSync() {
       loadLocalFallback();
       try {
-        if (firebaseConfig.apiKey.includes("DummyKey")) {
-          updateSyncBadge('โหมดออฟไลน์ในเครื่อง', false);
-          return;
-        }
         const app = initializeApp(firebaseConfig);
         auth = getAuth(app);
         db = getFirestore(app);
@@ -472,10 +468,6 @@
         } catch (e) {
           targetsData = [];
         }
-      } else if (!localStorage.getItem('ctc_seeded_once')) {
-        targetsData = getDefaultTargets();
-        localStorage.setItem('ctc_seeded_once', 'true');
-        localStorage.setItem('ctc_targets_backup', JSON.stringify(targetsData));
       }
       renderDashboard();
     }
@@ -774,6 +766,26 @@
             ],
             mainAddress: '99/14 หมู่ 3 ต.เชียงรากน้อย อ.บางปะอิน จ.พระนครศรีอยุธยา 13180',
             mainAddressMap: '14.1845,100.6122',
+            maritalStatus: 'มีครอบครัว',
+            spouseCount: '1',
+            spouses: [
+              {
+                name: 'นางสาวสมหญิง ใจดี',
+                idCard: '1-1499-00112-33-4',
+                address: '45/2 ต.คลองหนึ่ง อ.คลองหลวง จ.ปทุมธานี',
+                mapLink: '14.0725,100.6085',
+                workStatus: 'ทำงาน',
+                workplace: 'บริษัท เอบีซี โลจิสติกส์ จำกัด (นิคมอุตสาหกรรมนวนคร)',
+                workplaceMap: '14.1152,100.6041'
+              }
+            ],
+            childrenCount: '1',
+            children: [
+              { name: 'ด.ช.สมปอง ใจดี', idCard: '1-1499-01999-88-7', age: '7' }
+            ],
+            workStatus: 'ทำงาน',
+            workplace: 'อู่ซ่อมรถช่างชาย บางปะอิน',
+            workplaceMap: '14.1850,100.6130',
             hasCriminalRecord: true,
             criminalHistoryNote: 'เคยต้องโทษคดียาเสพติด พ้นโทษปี 2566'
           },
@@ -927,6 +939,14 @@
           phones: [{ number: '', carrier: 'AIS', note: '' }],
           mainAddress: '',
           mainAddressMap: '',
+          maritalStatus: 'โสด',
+          spouseCount: '0',
+          spouses: [],
+          childrenCount: '0',
+          children: [],
+          workStatus: 'ทำงาน',
+          workplace: '',
+          workplaceMap: '',
           hasCriminalRecord: false,
           criminalHistoryNote: ''
         },
@@ -1085,7 +1105,10 @@
     function renderProfileTab(t) {
       const p = t.profile || {};
       const phones = p.phones || [];
+      const spouses = p.spouses || [];
+      const children = p.children || [];
       const ro = isReadOnlyMode ? 'disabled' : '';
+      const hasFamilySection = p.maritalStatus === 'มีครอบครัว' || p.maritalStatus === 'หย่าร้าง';
 
       return `
         <div class="space-y-6">
@@ -1094,7 +1117,7 @@
               <i data-lucide="id-card" class="w-5 h-5 text-orange-500"></i>
               <span>1. ประวัติบุคคล & ข้อมูลพื้นฐาน</span>
             </h3>
-            <p class="text-xs text-slate-400 mt-0.5">บันทึกภาพถ่าย ข้อมูลอัตลักษณ์ หมายเลขโทรศัพท์ทั้งหมดพร้อมเครือข่าย และประวัติการต้องโทษ</p>
+            <p class="text-xs text-slate-400 mt-0.5">บันทึกภาพถ่าย ข้อมูลอัตลักษณ์ เบอร์โทร สถานะครอบครัว คู่สมรส/บุตร ข้อมูลการทำงาน และประวัติต้องโทษ</p>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -1115,6 +1138,7 @@
             </div>
 
             <div class="lg:col-span-8 space-y-4">
+              <!-- ข้อมูลพื้นฐาน -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label class="block text-xs text-slate-400 mb-1">ชื่อ - นามสกุล *</label>
@@ -1138,6 +1162,7 @@
                 </div>
               </div>
 
+              <!-- หมายเลขโทรศัพท์ -->
               <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-3">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-semibold text-orange-400 flex items-center gap-1.5">
@@ -1174,6 +1199,7 @@
                 </div>
               </div>
 
+              <!-- ที่อยู่หลัก -->
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                 <div class="sm:col-span-7">
                   <label class="block text-xs text-slate-400 mb-1">ที่อยู่หลักตามทะเบียนราษฎร / ที่พักปัจจุบัน</label>
@@ -1194,6 +1220,207 @@
                 </div>
               </div>
 
+              <!-- สถานะการทำงานของบุคคลเป้าหมาย -->
+              <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-sky-400 flex items-center gap-1.5">
+                    <i data-lucide="briefcase" class="w-3.5 h-3.5"></i> สถานะการทำงานของบุคคลเป้าหมาย
+                  </span>
+                  <div class="flex items-center gap-4 text-xs">
+                    <label class="flex items-center gap-1.5 cursor-pointer text-emerald-400">
+                      <input type="radio" name="targetWorkStatus" ${ro} ${(p.workStatus || 'ทำงาน') === 'ทำงาน' ? 'checked' : ''} onchange="updateProfileField('workStatus', 'ทำงาน')" />
+                      <span>ทำงาน</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 cursor-pointer text-amber-400">
+                      <input type="radio" name="targetWorkStatus" ${ro} ${p.workStatus === 'ลาออก' ? 'checked' : ''} onchange="updateProfileField('workStatus', 'ลาออก')" />
+                      <span>ลาออก / ว่างงาน</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                  <div class="sm:col-span-7">
+                    <label class="block text-xs text-slate-400 mb-1">ที่อยู่ที่ทำงาน / ชื่อบริษัท / สถานประกอบการ ${p.workStatus === 'ลาออก' ? '(เดิม)' : ''}</label>
+                    <input type="text" ${ro} value="${escapeHtml(p.workplace || '')}" onchange="updateProfileField('workplace', this.value)"
+                      placeholder="ระบุชื่อสถานที่ทำงาน และที่อยู่..."
+                      class="w-full bg-slate-900 border border-slate-800 focus:border-orange-500 rounded-xl px-3.5 py-2 text-xs text-white outline-none" />
+                  </div>
+                  <div class="sm:col-span-5 flex gap-2">
+                    <div class="flex-1">
+                      <label class="block text-xs text-slate-400 mb-1">พิกัดที่ทำงาน / ลิงก์ Maps</label>
+                      <input type="text" ${ro} value="${escapeHtml(p.workplaceMap || '')}" onchange="updateProfileField('workplaceMap', this.value)"
+                        placeholder="พิกัด GPS หรือลิงก์ Maps"
+                        class="w-full bg-slate-900 border border-slate-800 focus:border-orange-500 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                    </div>
+                    <button onclick="openGoogleMaps('${escapeHtml(p.workplaceMap || p.workplace || '')}')" title="เปิดแผนที่ที่ทำงาน"
+                      class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">
+                      <i data-lucide="navigation" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- สถานะครอบครัว คู่สมรส และบุตร -->
+              <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-orange-400 flex items-center gap-1.5">
+                    <i data-lucide="heart-handshake" class="w-3.5 h-3.5"></i> สถานภาพสมรส & ข้อมูลครอบครัว
+                  </span>
+                  <div class="flex flex-wrap items-center gap-4 text-xs">
+                    ${['โสด', 'มีครอบครัว', 'หย่าร้าง'].map((st) => `
+                      <label class="flex items-center gap-1.5 cursor-pointer">
+                        <input type="radio" name="maritalStatus" ${ro} ${(p.maritalStatus || 'โสด') === st ? 'checked' : ''} onchange="updateProfileField('maritalStatus', '${st}')" />
+                        <span>${st}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                </div>
+
+                ${hasFamilySection ? `
+                  <div class="space-y-4 pt-2 border-t border-slate-800/80">
+                    <!-- จำนวนคู่สมรส & จำนวนบุตร -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div>
+                        <label class="block text-xs text-slate-400 mb-1">จำนวนภรรยา/สามี (คน)</label>
+                        <input type="number" min="0" ${ro} value="${escapeHtml(p.spouseCount || spouses.length || '0')}"
+                          onchange="updateProfileField('spouseCount', this.value)"
+                          class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
+                      </div>
+                      <div>
+                        <label class="block text-xs text-slate-400 mb-1">จำนวนบุตรทั้งหมด (คน)</label>
+                        <input type="number" min="0" ${ro} value="${escapeHtml(p.childrenCount || children.length || '0')}"
+                          onchange="updateProfileField('childrenCount', this.value)"
+                          class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
+                      </div>
+                    </div>
+
+                    <!-- รายชื่อภรรยาหรือสามี -->
+                    <div class="space-y-2.5">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-200">ข้อมูลภรรยา / สามี (${spouses.length} คน)</span>
+                        ${!isReadOnlyMode ? `
+                          <button onclick="addSpouseItem()" class="px-2.5 py-1 rounded-lg bg-orange-600/20 hover:bg-orange-600 text-orange-400 hover:text-white text-xs font-medium transition">
+                            + เพิ่มภรรยา/สามี
+                          </button>
+                        ` : ''}
+                      </div>
+                      ${spouses.map((sp, sIdx) => `
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5 space-y-3">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-semibold text-orange-400">คู่สมรสคนที่ ${sIdx + 1}</span>
+                            ${!isReadOnlyMode ? `
+                              <button onclick="removeSpouseItem(${sIdx})" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                              </button>
+                            ` : ''}
+                          </div>
+                          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                              <label class="block text-[11px] text-slate-400 mb-1">ชื่อ - นามสกุล ภรรยา/สามี</label>
+                              <input type="text" ${ro} value="${escapeHtml(sp.name || '')}" onchange="updateSpouseItem(${sIdx}, 'name', this.value)"
+                                placeholder="ระบุชื่อ-นามสกุล"
+                                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                            </div>
+                            <div>
+                              <label class="block text-[11px] text-slate-400 mb-1">เลขประจำตัวประชาชน 13 หลัก</label>
+                              <input type="text" ${ro} value="${escapeHtml(sp.idCard || '')}" onchange="updateSpouseItem(${sIdx}, 'idCard', this.value)"
+                                placeholder="X-XXXX-XXXXX-XX-X"
+                                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
+                            </div>
+                          </div>
+
+                          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                            <div class="sm:col-span-7">
+                              <label class="block text-[11px] text-slate-400 mb-1">ที่อยู่ภรรยา/สามี (กรณีไม่ได้อยู่ด้วยกัน)</label>
+                              <input type="text" ${ro} value="${escapeHtml(sp.address || '')}" onchange="updateSpouseItem(${sIdx}, 'address', this.value)"
+                                placeholder="ระบุที่อยู่พักอาศัย..."
+                                class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                            </div>
+                            <div class="sm:col-span-5 flex gap-1.5">
+                              <div class="flex-1">
+                                <label class="block text-[11px] text-slate-400 mb-1">พิกัดที่อยู่ / ลิงก์ Maps</label>
+                                <input type="text" ${ro} value="${escapeHtml(sp.mapLink || '')}" onchange="updateSpouseItem(${sIdx}, 'mapLink', this.value)"
+                                  placeholder="พิกัด GPS หรือลิงก์"
+                                  class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                              </div>
+                              <button onclick="openGoogleMaps('${escapeHtml(sp.mapLink || sp.address || '')}')" title="เปิดแผนที่ที่อยู่คู่สมรส"
+                                class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">
+                                <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+                              </button>
+                            </div>
+                          </div>
+
+                          <!-- สถานะการทำงานของภรรยาหรือสามี -->
+                          <div class="pt-2 border-t border-slate-800/70 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                              <span class="text-[11px] text-sky-400 font-medium">สถานะการทำงานของภรรยา/สามี</span>
+                              <div class="flex items-center gap-3 text-[11px]">
+                                <label class="flex items-center gap-1 cursor-pointer text-emerald-400">
+                                  <input type="radio" name="spWork_${sIdx}" ${ro} ${(sp.workStatus || 'ทำงาน') === 'ทำงาน' ? 'checked' : ''} onchange="updateSpouseItem(${sIdx}, 'workStatus', 'ทำงาน')" />
+                                  <span>ทำงาน</span>
+                                </label>
+                                <label class="flex items-center gap-1 cursor-pointer text-amber-400">
+                                  <input type="radio" name="spWork_${sIdx}" ${ro} ${sp.workStatus === 'ลาออก' ? 'checked' : ''} onchange="updateSpouseItem(${sIdx}, 'workStatus', 'ลาออก')" />
+                                  <span>ลาออก / ว่างงาน</span>
+                                </label>
+                              </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                              <div class="sm:col-span-7">
+                                <input type="text" ${ro} value="${escapeHtml(sp.workplace || '')}" onchange="updateSpouseItem(${sIdx}, 'workplace', this.value)"
+                                  placeholder="ที่อยู่ที่ทำงานภรรยา/สามี..."
+                                  class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                              </div>
+                              <div class="sm:col-span-5 flex gap-1.5">
+                                <input type="text" ${ro} value="${escapeHtml(sp.workplaceMap || '')}" onchange="updateSpouseItem(${sIdx}, 'workplaceMap', this.value)"
+                                  placeholder="พิกัดที่ทำงาน / ลิงก์ Maps"
+                                  class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                                <button onclick="openGoogleMaps('${escapeHtml(sp.workplaceMap || sp.workplace || '')}')" title="เปิดแผนที่ที่ทำงานคู่สมรส"
+                                  class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">
+                                  <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+
+                    <!-- รายชื่อบุตร -->
+                    <div class="space-y-2.5 pt-2 border-t border-slate-800/80">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-200">รายชื่อบุตร (${children.length} คน)</span>
+                        ${!isReadOnlyMode ? `
+                          <button onclick="addChildItem()" class="px-2.5 py-1 rounded-lg bg-sky-600/20 hover:bg-sky-600 text-sky-400 hover:text-white text-xs font-medium transition">
+                            + เพิ่มรายชื่อบุตร
+                          </button>
+                        ` : ''}
+                      </div>
+                      <div class="space-y-2">
+                        ${children.map((ch, cIdx) => `
+                          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+                            <input type="text" ${ro} placeholder="ชื่อ - นามสกุลบุตร" value="${escapeHtml(ch.name || '')}"
+                              onchange="updateChildItem(${cIdx}, 'name', this.value)"
+                              class="sm:col-span-5 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                            <input type="text" ${ro} placeholder="เลขประจำตัวประชาชน 13 หลัก" value="${escapeHtml(ch.idCard || '')}"
+                              onchange="updateChildItem(${cIdx}, 'idCard', this.value)"
+                              class="sm:col-span-4 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
+                            <input type="text" ${ro} placeholder="อายุ (ปี)" value="${escapeHtml(ch.age || '')}"
+                              onchange="updateChildItem(${cIdx}, 'age', this.value)"
+                              class="sm:col-span-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                            ${!isReadOnlyMode ? `
+                              <button onclick="removeChildItem(${cIdx})" class="sm:col-span-1 p-2 rounded-lg bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white flex items-center justify-center">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                              </button>
+                            ` : ''}
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- ประวัติการต้องโทษ -->
               <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-xs font-semibold text-slate-200">ประวัติการต้องโทษ</span>
@@ -1224,9 +1451,70 @@
       const t = getActiveTarget();
       if (!t || isReadOnlyMode) return;
       t.profile[field] = val;
+      if (field === 'maritalStatus' && (val === 'มีครอบครัว' || val === 'หย่าร้าง')) {
+        t.profile.spouses = t.profile.spouses || [];
+        if (t.profile.spouses.length === 0) {
+          t.profile.spouses.push({ name: '', idCard: '', address: '', mapLink: '', workStatus: 'ทำงาน', workplace: '', workplaceMap: '' });
+          t.profile.spouseCount = '1';
+        }
+      }
       await saveTargetToCloud(t);
       renderWorkspaceHeader(t);
-      if (field === 'hasCriminalRecord') renderActiveTabContent();
+      if (field === 'hasCriminalRecord' || field === 'maritalStatus' || field === 'workStatus') {
+        renderActiveTabContent();
+      }
+    };
+
+    window.addSpouseItem = async function () {
+      const t = getActiveTarget();
+      if (!t || isReadOnlyMode) return;
+      t.profile.spouses = t.profile.spouses || [];
+      t.profile.spouses.push({ name: '', idCard: '', address: '', mapLink: '', workStatus: 'ทำงาน', workplace: '', workplaceMap: '' });
+      t.profile.spouseCount = String(t.profile.spouses.length);
+      await saveTargetToCloud(t);
+      renderActiveTabContent();
+    };
+
+    window.updateSpouseItem = async function (idx, key, val) {
+      const t = getActiveTarget();
+      if (!t || isReadOnlyMode) return;
+      t.profile.spouses[idx][key] = val;
+      await saveTargetToCloud(t);
+    };
+
+    window.removeSpouseItem = async function (idx) {
+      const t = getActiveTarget();
+      if (!t || isReadOnlyMode) return;
+      t.profile.spouses.splice(idx, 1);
+      t.profile.spouseCount = String(t.profile.spouses.length);
+      await saveTargetToCloud(t);
+      renderActiveTabContent();
+    };
+
+    window.addChildItem = async function () {
+      const t = getActiveTarget();
+      if (!t || isReadOnlyMode) return;
+      t.profile.children = t.profile.children || [];
+      t.profile.children.push({ name: '', idCard: '', age: '' });
+      t.profile.childrenCount = String(t.profile.children.length);
+      await saveTargetToCloud(t);
+      renderActiveTabContent();
+    };
+
+    window.updateChildItem = async function (idx, key, val) {
+      const t = getActiveTarget();
+      if (!t || isReadOnlyMode) return;
+      t.profile.children[idx][key] = val;
+      await saveTargetToCloud(t);
+    };
+
+    window.removeChildItem = async function (idx) {
+      const t = getActiveTarget();
+      if (!t || isReadOnlyMode) return;
+      t.profile.children.splice(idx, 1);
+      t.profile.childrenCount = String(t.profile.children.length);
+      await saveTargetToCloud(t);
+      renderActiveTabContent();
     };
 
     window.uploadTargetPhoto = async function (event) {
@@ -1330,36 +1618,41 @@
     function renderSocialsTab(t) {
       const list = t.socials || [];
       const ro = isReadOnlyMode ? 'disabled' : '';
-      const platforms = ['Facebook', 'Line', 'TikTok', 'Instagram', 'X (Twitter)', 'Telegram', 'YouTube', 'อื่นๆ'];
       return `
         <div class="space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-base font-bold text-white flex items-center gap-2">
                 <i data-lucide="share-2" class="w-5 h-5 text-orange-500"></i>
-                <span>3. บัญชีโซเชียลมีเดีย & ช่องทางออนไลน์</span>
+                <span>3. บัญชีโซเชียล & ช่องทางติดต่อออนไลน์</span>
               </h3>
-              <p class="text-xs text-slate-400">รวบรวม Facebook, Line ID, TikTok, IG, Telegram พร้อมลิงก์โปรไฟล์</p>
+              <p class="text-xs text-slate-400">บันทึก Facebook, Line ID, TikTok, Instagram, Telegram, บัญชีธนาคาร หรืออีเมล</p>
             </div>
             ${!isReadOnlyMode ? `
-              <button onclick="addListItem('socials', { platform: 'Facebook', accountName: '', handleOrId: '', url: '', note: '' })"
+              <button onclick="addListItem('socials', { platform: 'Facebook', handle: '', url: '', note: '' })"
                 class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold">
                 + เพิ่มบัญชีโซเชียล
               </button>
             ` : ''}
           </div>
 
-          ${list.length === 0 ? `<p class="text-xs text-slate-500 text-center py-8">ยังไม่มีข้อมูลบัญชีโซเชียล</p>` : ''}
+          ${list.length === 0 ? `<p class="text-xs text-slate-500 text-center py-8">ยังไม่มีรายการโซเชียลมีเดีย</p>` : ''}
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${list.map((item, idx) => `
-              <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+              <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                   <select ${ro} onchange="updateListItem('socials', ${idx}, 'platform', this.value)"
                     class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-semibold text-orange-400 outline-none">
-                    ${platforms.map((pl) => `<option value="${pl}" ${item.platform === pl ? 'selected' : ''}>${pl}</option>`).join('')}
+                    ${['Facebook', 'Line', 'TikTok', 'Instagram', 'Telegram', 'X (Twitter)', 'บัญชีธนาคาร / พร้อมเพย์', 'อีเมล / อื่นๆ'].map((pl) =>
+                      `<option value="${pl}" ${item.platform === pl ? 'selected' : ''}>${pl}</option>`
+                    ).join('')}
                   </select>
                   <div class="flex items-center gap-1.5">
-                    ${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-sky-600/20 text-sky-400 text-xs">เปิดลิงก์</a>` : ''}
+                    ${item.url ? `
+                      <a href="${escapeHtml(item.url)}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs flex items-center gap-1">
+                        <i data-lucide="external-link" class="w-3 h-3"></i> เปิดลิงก์
+                      </a>
+                    ` : ''}
                     ${!isReadOnlyMode ? `
                       <button onclick="removeListItem('socials', ${idx})" class="p-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-600 hover:text-white">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -1367,20 +1660,17 @@
                     ` : ''}
                   </div>
                 </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <input type="text" ${ro} value="${escapeHtml(item.accountName || '')}" placeholder="ชื่อบัญชีที่แสดง"
-                    onchange="updateListItem('socials', ${idx}, 'accountName', this.value)"
+                <input type="text" ${ro} value="${escapeHtml(item.handle || '')}" placeholder="ชื่อบัญชี / Line ID / เลขบัญชี"
+                  onchange="updateListItem('socials', ${idx}, 'handle', this.value)"
+                  class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input type="text" ${ro} value="${escapeHtml(item.url || '')}" placeholder="ลิงก์โปรไฟล์ (URL)"
+                    onchange="updateListItem('socials', ${idx}, 'url', this.value)"
                     class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
-                  <input type="text" ${ro} value="${escapeHtml(item.handleOrId || '')}" placeholder="ID / Username / เบอร์ผูกบัญชี"
-                    onchange="updateListItem('socials', ${idx}, 'handleOrId', this.value)"
-                    class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
+                  <input type="text" ${ro} value="${escapeHtml(item.note || '')}" placeholder="หมายเหตุ / สถานะการใช้งาน"
+                    onchange="updateListItem('socials', ${idx}, 'note', this.value)"
+                    class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
                 </div>
-                <input type="text" ${ro} value="${escapeHtml(item.url || '')}" placeholder="URL ลิงก์โปรไฟล์ (https://...)"
-                  onchange="updateListItem('socials', ${idx}, 'url', this.value)"
-                  class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
-                <input type="text" ${ro} value="${escapeHtml(item.note || '')}" placeholder="หมายเหตุเพิ่มเติม"
-                  onchange="updateListItem('socials', ${idx}, 'note', this.value)"
-                  class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
               </div>
             `).join('')}
           </div>
@@ -1398,65 +1688,73 @@
             <div>
               <h3 class="text-base font-bold text-white flex items-center gap-2">
                 <i data-lucide="users" class="w-5 h-5 text-orange-500"></i>
-                <span>4. บุคคลใกล้ชิด ครอบครัว & เครือข่าย</span>
+                <span>4. บุคคลใกล้ชิด & เครือข่ายผู้เกี่ยวข้อง</span>
               </h3>
-              <p class="text-xs text-slate-400">บันทึกข้อมูลญาติ แฟน เพื่อนสนิท และผู้ร่วมขบวนการ พร้อมรูปถ่ายและที่อยู่</p>
+              <p class="text-xs text-slate-400">บันทึกพ่อแม่ ญาติ แฟน เพื่อนสนิท หรือผู้ร่วมขบวนการ พร้อมรูปถ่าย เบอร์โทร และพิกัด</p>
             </div>
             ${!isReadOnlyMode ? `
-              <button onclick="addListItem('associates', { name: '', relation: '', idCard: '', phone: '', address: '', mapLink: '', photo: '' })"
+              <button onclick="addListItem('associates', { name: '', relation: '', idCard: '', phone: '', address: '', mapLink: '', photo: '', note: '' })"
                 class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold">
                 + เพิ่มบุคคลใกล้ชิด
               </button>
             ` : ''}
           </div>
 
-          ${list.length === 0 ? `<p class="text-xs text-slate-500 text-center py-8">ยังไม่มีข้อมูลบุคคลใกล้ชิด</p>` : ''}
+          ${list.length === 0 ? `<p class="text-xs text-slate-500 text-center py-8">ยังไม่มีรายการบุคคลใกล้ชิด</p>` : ''}
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${list.map((item, idx) => `
-              <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex gap-3.5">
-                <div class="flex flex-col items-center shrink-0">
-                  <div class="w-16 h-20 rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex items-center justify-center">
-                    ${item.photo ? `<img src="${item.photo}" class="w-full h-full object-cover" />` : `<i data-lucide="user" class="w-6 h-6 text-slate-600"></i>`}
+              <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-start gap-3">
+                  <div class="w-16 h-20 rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col items-center justify-center shrink-0">
+                    ${item.photo
+                      ? `<img src="${item.photo}" class="w-full h-full object-cover" />`
+                      : `<i data-lucide="user" class="w-6 h-6 text-slate-600"></i>`
+                    }
                   </div>
-                  ${!isReadOnlyMode ? `
-                    <label class="mt-1.5 text-[11px] text-orange-400 hover:underline cursor-pointer">
-                      อัปโหลดรูป
-                      <input type="file" accept="image/*" onchange="uploadAssociatePhoto(event, ${idx})" class="hidden" />
-                    </label>
-                  ` : ''}
+                  <div class="flex-1 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <input type="text" ${ro} value="${escapeHtml(item.name || '')}" placeholder="ชื่อ - นามสกุล"
+                        onchange="updateListItem('associates', ${idx}, 'name', this.value)"
+                        class="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-bold text-white outline-none" />
+                      ${!isReadOnlyMode ? `
+                        <button onclick="removeListItem('associates', ${idx})" class="p-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-600 hover:text-white">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      ` : ''}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <input type="text" ${ro} value="${escapeHtml(item.relation || '')}" placeholder="ความสัมพันธ์ (เช่น แฟน, พี่ชาย)"
+                        onchange="updateListItem('associates', ${idx}, 'relation', this.value)"
+                        class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-orange-400 outline-none" />
+                      <input type="text" ${ro} value="${escapeHtml(item.phone || '')}" placeholder="เบอร์โทรศัพท์"
+                        onchange="updateListItem('associates', ${idx}, 'phone', this.value)"
+                        class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-mono text-white outline-none" />
+                    </div>
+                  </div>
                 </div>
-                <div class="flex-1 space-y-2 min-w-0">
-                  <div class="flex items-center gap-2">
-                    <input type="text" ${ro} value="${escapeHtml(item.name || '')}" placeholder="ชื่อ - นามสกุล"
-                      onchange="updateListItem('associates', ${idx}, 'name', this.value)"
-                      class="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-semibold text-white outline-none" />
-                    ${!isReadOnlyMode ? `
-                      <button onclick="removeListItem('associates', ${idx})" class="p-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-600 hover:text-white">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                      </button>
-                    ` : ''}
-                  </div>
-                  <div class="grid grid-cols-2 gap-2">
-                    <input type="text" ${ro} value="${escapeHtml(item.relation || '')}" placeholder="ความสัมพันธ์ เช่น แม่, แฟน, เพื่อนร่วมคดี"
-                      onchange="updateListItem('associates', ${idx}, 'relation', this.value)"
-                      class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-orange-300 outline-none" />
-                    <input type="text" ${ro} value="${escapeHtml(item.phone || '')}" placeholder="เบอร์โทรศัพท์"
-                      onchange="updateListItem('associates', ${idx}, 'phone', this.value)"
-                      class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-mono text-white outline-none" />
-                  </div>
-                  <input type="text" ${ro} value="${escapeHtml(item.idCard || '')}" placeholder="เลขบัตรประชาชน 13 หลัก"
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input type="text" ${ro} value="${escapeHtml(item.idCard || '')}" placeholder="เลขบัตรประชาชน"
                     onchange="updateListItem('associates', ${idx}, 'idCard', this.value)"
-                    class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-mono text-white outline-none" />
+                    class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
                   <div class="flex gap-1.5">
-                    <input type="text" ${ro} value="${escapeHtml(item.address || '')}" placeholder="ที่อยู่ / พิกัด Maps"
-                      onchange="updateListItem('associates', ${idx}, 'address', this.value)"
-                      class="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white outline-none" />
-                    <button onclick="openGoogleMaps('${escapeHtml(item.mapLink || item.address || '')}')" title="เปิดแผนที่"
-                      class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white">
+                    <input type="text" ${ro} value="${escapeHtml(item.mapLink || '')}" placeholder="พิกัด / ลิงก์ Maps"
+                      onchange="updateListItem('associates', ${idx}, 'mapLink', this.value)"
+                      class="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                    <button onclick="openGoogleMaps('${escapeHtml(item.mapLink || item.address || '')}')" class="px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white">
                       <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
                     </button>
                   </div>
                 </div>
+                <input type="text" ${ro} value="${escapeHtml(item.address || '')}" placeholder="ที่อยู่ / หมายเหตุความเกี่ยวข้อง"
+                  onchange="updateListItem('associates', ${idx}, 'address', this.value)"
+                  class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                ${!isReadOnlyMode ? `
+                  <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 cursor-pointer">
+                    <i data-lucide="camera" class="w-3.5 h-3.5 text-orange-400"></i>
+                    <span>อัปโหลดรูปบุคคลใกล้ชิด</span>
+                    <input type="file" accept="image/*" onchange="uploadAssociatePhoto(event, ${idx})" class="hidden" />
+                  </label>
+                ` : ''}
               </div>
             `).join('')}
           </div>
@@ -1468,11 +1766,15 @@
       const file = event.target.files?.[0];
       const t = getActiveTarget();
       if (!file || !t || isReadOnlyMode) return;
-      const compressed = await compressImage(file, 450, 0.75);
-      t.associates[idx].photo = compressed;
-      await saveTargetToCloud(t);
-      renderActiveTabContent();
-      showToast('อัปโหลดรูปบุคคลใกล้ชิดแล้ว', 'success');
+      try {
+        const compressed = await compressImage(file, 450, 0.75);
+        t.associates[idx].photo = compressed;
+        await saveTargetToCloud(t);
+        renderActiveTabContent();
+        showToast('อัปโหลดรูปภาพเรียบร้อยแล้ว', 'success');
+      } catch (e) {
+        showToast('อัปโหลดรูปภาพไม่สำเร็จ', 'error');
+      }
     };
 
     // 5. VEHICLES
@@ -1485,27 +1787,27 @@
             <div>
               <h3 class="text-base font-bold text-white flex items-center gap-2">
                 <i data-lucide="car" class="w-5 h-5 text-orange-500"></i>
-                <span>5. ยานพาหนะที่ใช้งานหรือครอบครอง</span>
+                <span>5. ยานพาหนะที่ใช้งาน / ครอบครอง</span>
               </h3>
-              <p class="text-xs text-slate-400">บันทึกทะเบียนรถ หมวดจังหวัด ยี่ห้อ รุ่น สี และจุดสังเกตพิเศษ</p>
+              <p class="text-xs text-slate-400">บันทึกหมายเลขทะเบียน จังหวัด ยี่ห้อ รุ่น สี และชื่อผู้ครอบครอง</p>
             </div>
             ${!isReadOnlyMode ? `
-              <button onclick="addListItem('vehicles', { type: 'รถยนต์', plate: '', province: '', brandModel: '', color: '', note: '' })"
+              <button onclick="addListItem('vehicles', { type: 'รถยนต์นั่งส่วนบุคคล', plate: '', province: '', brandModel: '', color: '', owner: '', note: '' })"
                 class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold">
                 + เพิ่มยานพาหนะ
               </button>
             ` : ''}
           </div>
 
-          ${list.length === 0 ? `<p class="text-xs text-slate-500 text-center py-8">ยังไม่มีข้อมูลยานพาหนะ</p>` : ''}
+          ${list.length === 0 ? `<p class="text-xs text-slate-500 text-center py-8">ยังไม่มีรายการยานพาหนะ</p>` : ''}
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${list.map((item, idx) => `
-              <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+              <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                   <select ${ro} onchange="updateListItem('vehicles', ${idx}, 'type', this.value)"
                     class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-semibold text-orange-400 outline-none">
-                    ${['รถยนต์', 'รถจักรยานยนต์', 'รถกระบะ', 'รถตู้', 'อื่นๆ'].map((v) =>
-                      `<option value="${v}" ${item.type === v ? 'selected' : ''}>${v}</option>`
+                    ${['รถยนต์นั่งส่วนบุคคล', 'รถกระบะ', 'รถจักรยานยนต์', 'รถตู้ / รถบรรทุก', 'อื่นๆ'].map((vt) =>
+                      `<option value="${vt}" ${item.type === vt ? 'selected' : ''}>${vt}</option>`
                     ).join('')}
                   </select>
                   ${!isReadOnlyMode ? `
@@ -1515,10 +1817,10 @@
                   ` : ''}
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                  <input type="text" ${ro} value="${escapeHtml(item.plate || '')}" placeholder="เลขทะเบียน เช่น 1กก 9999"
+                  <input type="text" ${ro} value="${escapeHtml(item.plate || '')}" placeholder="เลขทะเบียน เช่น กข 1234"
                     onchange="updateListItem('vehicles', ${idx}, 'plate', this.value)"
                     class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none" />
-                  <input type="text" ${ro} value="${escapeHtml(item.province || '')}" placeholder="จังหวัด"
+                  <input type="text" ${ro} value="${escapeHtml(item.province || '')}" placeholder="จังหวัดป้ายทะเบียน"
                     onchange="updateListItem('vehicles', ${idx}, 'province', this.value)"
                     class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
                   <input type="text" ${ro} value="${escapeHtml(item.brandModel || '')}" placeholder="ยี่ห้อ / รุ่น"
@@ -1528,8 +1830,8 @@
                     onchange="updateListItem('vehicles', ${idx}, 'color', this.value)"
                     class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
                 </div>
-                <input type="text" ${ro} value="${escapeHtml(item.note || '')}" placeholder="ผู้ครอบครอง / ตำหนิรูปพรรณรถ"
-                  onchange="updateListItem('vehicles', ${idx}, 'note', this.value)"
+                <input type="text" ${ro} value="${escapeHtml(item.owner || '')}" placeholder="ชื่อผู้ครอบครอง / จุดสังเกต"
+                  onchange="updateListItem('vehicles', ${idx}, 'owner', this.value)"
                   class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
               </div>
             `).join('')}
@@ -1548,70 +1850,64 @@
             <div>
               <h3 class="text-base font-bold text-white flex items-center gap-2">
                 <i data-lucide="package" class="w-5 h-5 text-orange-500"></i>
-                <span>6. ประวัติการรับ-ส่งพัสดุ & ระบบจัดเรียงอัตโนมัติ</span>
+                <span>6. ประวัติการรับ-ส่งพัสดุ & ระบบคัดแยกข้อมูลอัตโนมัติ</span>
               </h3>
-              <p class="text-xs text-slate-400">วางข้อความดิบจากใบปะหน้าหรือแชทเพื่อให้ระบบแยกชื่อขนส่ง เลขพัสดุ เบอร์โทร และพิกัดอัตโนมัติ</p>
+              <p class="text-xs text-slate-400">วางข้อความดิบจากใบปะหน้าหรือแชท ระบบจะแยกชื่อขนส่ง เลขพัสดุ เบอร์โทร และพิกัดให้อัตโนมัติ</p>
             </div>
             ${!isReadOnlyMode ? `
-              <button onclick="addListItem('parcels', { courier: 'Flash Express', trackingNo: '', role: 'ผู้รับ', personName: '', phone: '', address: '', mapLink: '' })"
+              <button onclick="addListItem('parcels', { courier: '', tracking: '', receiverName: '', phone: '', address: '', mapLink: '', note: '' })"
                 class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold">
-                + เพิ่มรายการพัสดุ
+                + เพิ่มรายการพัสดุเอง
               </button>
             ` : ''}
           </div>
 
           ${!isReadOnlyMode ? `
-            <div class="bg-slate-950/90 border border-orange-500/30 rounded-2xl p-4 space-y-2.5">
-              <label class="text-xs font-semibold text-orange-400 flex items-center gap-1.5">
-                <i data-lucide="sparkles" class="w-4 h-4"></i> วางข้อความข้อมูลพัสดุเพื่อแยกข้อมูลอัตโนมัติ
-              </label>
-              <textarea id="rawParcelText" rows="2" placeholder="วางข้อความ เช่น Flash TH0102938475 นายสมชาย 089-452-8819 99/14 ต.เชียงรากน้อย..."
-                class="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-white outline-none"></textarea>
-              <button onclick="parseAndAddParcel()" class="px-3.5 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold">
-                จัดเรียงข้อมูลพัสดุทันที
-              </button>
+            <div class="bg-slate-950 border border-orange-500/30 rounded-2xl p-4 space-y-3">
+              <label class="block text-xs font-semibold text-orange-400">วางข้อความข้อมูลพัสดุดิบที่นี่ (Smart Parcel Parser)</label>
+              <textarea id="rawParcelInput" rows="3" placeholder="เช่น Flash Express TH0123456789A ผู้รับ นายสมชาย 089-452-8819 ที่อยู่ 99/14 ต.เชียงรากน้อย จ.อยุธยา พิกัด 14.1845,100.6122"
+                class="w-full bg-slate-900 border border-slate-800 focus:border-orange-500 rounded-xl p-3 text-xs text-white outline-none"></textarea>
+              <div class="flex justify-end">
+                <button onclick="parseAndAddParcel()" class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span>จัดเรียงและเพิ่มลงรายการพัสดุ</span>
+                </button>
+              </div>
             </div>
           ` : ''}
 
           ${list.length === 0 ? `<p class="text-xs text-slate-500 text-center py-6">ยังไม่มีรายการพัสดุ</p>` : ''}
-          <div class="space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${list.map((item, idx) => `
               <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2.5">
-                <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
-                  <input type="text" ${ro} value="${escapeHtml(item.courier || '')}" placeholder="ขนส่ง เช่น Flash, Kerry, ไปรษณีย์"
+                <div class="flex items-center justify-between gap-2">
+                  <input type="text" ${ro} value="${escapeHtml(item.courier || '')}" placeholder="บริษัทขนส่ง เช่น Flash, Kerry, J&T"
                     onchange="updateListItem('parcels', ${idx}, 'courier', this.value)"
-                    class="sm:col-span-3 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-orange-400 outline-none" />
-                  <input type="text" ${ro} value="${escapeHtml(item.trackingNo || '')}" placeholder="เลขพัสดุ (Tracking No.)"
-                    onchange="updateListItem('parcels', ${idx}, 'trackingNo', this.value)"
-                    class="sm:col-span-4 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
-                  <select ${ro} onchange="updateListItem('parcels', ${idx}, 'role', this.value)"
-                    class="sm:col-span-2 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none">
-                    <option value="ผู้รับ" ${item.role === 'ผู้รับ' ? 'selected' : ''}>ผู้รับ</option>
-                    <option value="ผู้ส่ง" ${item.role === 'ผู้ส่ง' ? 'selected' : ''}>ผู้ส่ง</option>
-                  </select>
-                  <div class="sm:col-span-3 flex items-center justify-end gap-1.5">
-                    <button onclick="openGoogleMaps('${escapeHtml(item.mapLink || item.address || '')}')"
-                      class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs flex items-center gap-1">
-                      <i data-lucide="navigation" class="w-3.5 h-3.5"></i> แผนที่
+                    class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-semibold text-orange-400 outline-none flex-1" />
+                  <button onclick="openGoogleMaps('${escapeHtml(item.mapLink || item.address || '')}')"
+                    class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs flex items-center gap-1">
+                    <i data-lucide="navigation" class="w-3.5 h-3.5"></i> นำทาง
+                  </button>
+                  ${!isReadOnlyMode ? `
+                    <button onclick="removeListItem('parcels', ${idx})" class="p-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-600 hover:text-white">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                     </button>
-                    ${!isReadOnlyMode ? `
-                      <button onclick="removeListItem('parcels', ${idx})" class="p-2 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-600 hover:text-white">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                      </button>
-                    ` : ''}
-                  </div>
+                  ` : ''}
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <input type="text" ${ro} value="${escapeHtml(item.personName || '')}" placeholder="ชื่อผู้รับ/ผู้ส่ง"
-                    onchange="updateListItem('parcels', ${idx}, 'personName', this.value)"
-                    class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
-                  <input type="text" ${ro} value="${escapeHtml(item.phone || '')}" placeholder="เบอร์โทรศัพท์"
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="text" ${ro} value="${escapeHtml(item.tracking || '')}" placeholder="เลขพัสดุ (Tracking)"
+                    onchange="updateListItem('parcels', ${idx}, 'tracking', this.value)"
+                    class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
+                  <input type="text" ${ro} value="${escapeHtml(item.phone || '')}" placeholder="เบอร์โทรผู้รับ/ส่ง"
                     onchange="updateListItem('parcels', ${idx}, 'phone', this.value)"
                     class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" />
-                  <input type="text" ${ro} value="${escapeHtml(item.address || '')}" placeholder="ที่อยู่จัดส่ง / พิกัด"
-                    onchange="updateListItem('parcels', ${idx}, 'address', this.value)"
-                    class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
                 </div>
+                <input type="text" ${ro} value="${escapeHtml(item.address || '')}" placeholder="ที่อยู่จัดส่ง / รายละเอียดสิ่งของ"
+                  onchange="updateListItem('parcels', ${idx}, 'address', this.value)"
+                  class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                <input type="text" ${ro} value="${escapeHtml(item.mapLink || '')}" placeholder="พิกัด GPS / ลิงก์ Maps"
+                  onchange="updateListItem('parcels', ${idx}, 'mapLink', this.value)"
+                  class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
               </div>
             `).join('')}
           </div>
@@ -1620,32 +1916,39 @@
     }
 
     window.parseAndAddParcel = async function () {
-      const raw = document.getElementById('rawParcelText')?.value?.trim();
       const t = getActiveTarget();
-      if (!raw || !t || isReadOnlyMode) return;
+      const rawEl = document.getElementById('rawParcelInput');
+      if (!t || !rawEl || !rawEl.value.trim()) return;
+      const text = rawEl.value.trim();
 
-      const phoneMatch = raw.match(/(0[689]\d[- ]?\d{3}[- ]?\d{4})/);
-      const trackMatch = raw.match(/\b([A-Z]{2,4}\d{8,14}|\d{11,15})\b/i);
-      let courier = 'อื่นๆ';
-      if (/flash/i.test(raw)) courier = 'Flash Express';
-      else if (/kerry/i.test(raw)) courier = 'Kerry Express';
-      else if (/j&t|jnt/i.test(raw)) courier = 'J&T Express';
-      else if (/ไปรษณีย์|ems|thailand post/i.test(raw)) courier = 'ไปรษณีย์ไทย';
-      else if (/shopee|spx/i.test(raw)) courier = 'SPX Express';
+      const couriers = ['Flash', 'Kerry', 'J&T', 'ไปรษณีย์ไทย', 'Thailand Post', 'SPX', 'Shopee Express', 'Lazada', 'DHL', 'Ninja Van', 'Best Express'];
+      let foundCourier = 'ไม่ระบุขนส่ง';
+      for (const c of couriers) {
+        if (text.toLowerCase().includes(c.toLowerCase())) {
+          foundCourier = c;
+          break;
+        }
+      }
+
+      const trackMatch = text.match(/\b([A-Z]{2,4}[0-9]{8,14}[A-Z0-9]{0,4}|[0-9]{10,15})\b/i);
+      const phoneMatch = text.match(/0[689]\d[- ]?\d{3}[- ]?\d{4}/);
+      const gpsMatch = text.match(/(-?\d{1,2}\.\d{4,})\s*,\s*(-?\d{1,3}\.\d{4,})/);
 
       t.parcels = t.parcels || [];
       t.parcels.unshift({
-        courier,
-        trackingNo: trackMatch ? trackMatch[0].toUpperCase() : '',
-        role: 'ผู้รับ',
-        personName: t.profile?.fullName || '',
+        courier: foundCourier,
+        tracking: trackMatch ? trackMatch[0] : '',
+        receiverName: '',
         phone: phoneMatch ? phoneMatch[0] : '',
-        address: raw,
-        mapLink: ''
+        address: text,
+        mapLink: gpsMatch ? `${gpsMatch[1]},${gpsMatch[2]}` : '',
+        note: ''
       });
+
+      rawEl.value = '';
       await saveTargetToCloud(t);
       renderActiveTabContent();
-      showToast('จัดเรียงข้อมูลพัสดุเรียบร้อยแล้ว', 'success');
+      showToast('คัดแยกและเพิ่มข้อมูลพัสดุเรียบร้อยแล้ว', 'success');
     };
 
     // 7. WARRANTS
@@ -1658,74 +1961,75 @@
             <div>
               <h3 class="text-base font-bold text-white flex items-center gap-2">
                 <i data-lucide="gavel" class="w-5 h-5 text-rose-500"></i>
-                <span>7. ข้อมูลหมายจับ & เอกสารหมายจับ</span>
+                <span>7. ข้อมูลหมายจับ & เอกสารแนบหมายจับ</span>
               </h3>
-              <p class="text-xs text-slate-400">บันทึกเลขที่หมายจับ ศาล ข้อหา พร้อมแนบไฟล์รูปภาพหรือ PDF เพื่อเปิดดูและสั่งพิมพ์</p>
+              <p class="text-xs text-slate-400">บันทึกเลขที่หมายจับ ศาล ข้อหา วันที่ออกหมาย พร้อมแนบไฟล์หมายจับเพื่อเปิดดูและสั่งพิมพ์ทันที</p>
             </div>
             ${!isReadOnlyMode ? `
-              <button onclick="addListItem('warrants', { warrantNo: '', court: '', issueDate: '', charge: '', fileData: '', fileName: '', fileType: '' })"
+              <button onclick="addListItem('warrants', { warrantNo: '', court: '', charge: '', issueDate: '', status: 'มีผลบังคับใช้', fileData: '', fileName: '', fileType: '' })"
                 class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold">
-                + เพิ่มหมายจับ
+                + เพิ่มหมายจับใหม่
               </button>
             ` : ''}
           </div>
 
-          ${list.length === 0 ? `<p class="text-xs text-slate-500 text-center py-8">ไม่มีรายการหมายจับ</p>` : ''}
+          ${list.length === 0 ? `<p class="text-xs text-slate-500 text-center py-8">ยังไม่มีรายการหมายจับ</p>` : ''}
           <div class="space-y-4">
-            ${list.map((w, idx) => `
+            ${list.map((item, idx) => `
               <div class="bg-slate-950 border border-rose-500/30 rounded-2xl p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-400">หมายจับที่ ${idx + 1}</span>
+                  <div class="flex items-center gap-2">
+                    ${item.fileData ? `
+                      <button onclick="previewWarrantFile(${idx})" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium flex items-center gap-1">
+                        <i data-lucide="eye" class="w-3.5 h-3.5"></i> ดู / พิมพ์หมายจับ
+                      </button>
+                    ` : ''}
+                    ${!isReadOnlyMode ? `
+                      <button onclick="removeListItem('warrants', ${idx})" class="p-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-600 hover:text-white">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label class="block text-[11px] text-slate-400 mb-1">เลขที่หมายจับ</label>
-                    <input type="text" ${ro} value="${escapeHtml(w.warrantNo || '')}" placeholder="เช่น จ.142/2569"
+                    <input type="text" ${ro} value="${escapeHtml(item.warrantNo || '')}" placeholder="เช่น จ.142/2569"
                       onchange="updateListItem('warrants', ${idx}, 'warrantNo', this.value)"
-                      class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-rose-400 outline-none" />
+                      class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-rose-300 outline-none" />
                   </div>
                   <div>
                     <label class="block text-[11px] text-slate-400 mb-1">ศาลที่ออกหมาย</label>
-                    <input type="text" ${ro} value="${escapeHtml(w.court || '')}" placeholder="เช่น ศาลจังหวัดพระนครศรีอยุธยา"
+                    <input type="text" ${ro} value="${escapeHtml(item.court || '')}" placeholder="เช่น ศาลจังหวัดพระนครศรีอยุธยา"
                       onchange="updateListItem('warrants', ${idx}, 'court', this.value)"
                       class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
                   </div>
                   <div>
-                    <label class="block text-[11px] text-slate-400 mb-1">วันที่ออกหมาย / อายุความ</label>
-                    <input type="text" ${ro} value="${escapeHtml(w.issueDate || '')}" placeholder="เช่น 15 ม.ค. 2569"
+                    <label class="block text-[11px] text-slate-400 mb-1">วันที่ออกหมาย / สถานะ</label>
+                    <input type="text" ${ro} value="${escapeHtml(item.issueDate || '')}" placeholder="เช่น 15 ม.ค. 2569"
                       onchange="updateListItem('warrants', ${idx}, 'issueDate', this.value)"
                       class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
                   </div>
                 </div>
+
                 <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">ฐานความผิด / ข้อหา</label>
+                  <label class="block text-[11px] text-slate-400 mb-1">ข้อหา / ฐานความผิด</label>
                   <textarea rows="2" ${ro} onchange="updateListItem('warrants', ${idx}, 'charge', this.value)"
                     placeholder="ระบุข้อหาตามหมายจับ..."
-                    class="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-white outline-none">${escapeHtml(w.charge || '')}</textarea>
+                    class="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-white outline-none">${escapeHtml(item.charge || '')}</textarea>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
-                  <div class="flex flex-wrap items-center gap-2">
-                    ${!isReadOnlyMode ? `
-                      <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-white cursor-pointer">
-                        <i data-lucide="paperclip" class="w-3.5 h-3.5 text-orange-400"></i>
-                        <span>${w.fileData ? 'เปลี่ยนไฟล์หมายจับ' : 'แนบไฟล์หมายจับ (รูป/PDF)'}</span>
-                        <input type="file" accept="image/*,application/pdf" onchange="uploadWarrantFile(event, ${idx})" class="hidden" />
-                      </label>
-                    ` : ''}
-                    ${w.fileData ? `
-                      <button onclick="previewWarrant(${idx})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium">
-                        <i data-lucide="eye" class="w-3.5 h-3.5"></i> แสดงหน้าหมายจับ
-                      </button>
-                      <button onclick="printSingleWarrant(${idx})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium">
-                        <i data-lucide="printer" class="w-3.5 h-3.5"></i> สั่งพิมพ์
-                      </button>
-                    ` : `<span class="text-[11px] text-slate-500">ยังไม่ได้แนบไฟล์เอกสาร</span>`}
+                ${!isReadOnlyMode ? `
+                  <div class="flex items-center gap-3 pt-1">
+                    <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-white cursor-pointer">
+                      <i data-lucide="file-up" class="w-4 h-4 text-orange-400"></i>
+                      <span>${item.fileName ? `เปลี่ยนไฟล์ (${escapeHtml(item.fileName)})` : 'แนบไฟล์หมายจับ (รูปภาพ / PDF)'}</span>
+                      <input type="file" accept="image/*,.pdf" onchange="uploadWarrantFile(event, ${idx})" class="hidden" />
+                    </label>
                   </div>
-
-                  ${!isReadOnlyMode ? `
-                    <button onclick="removeListItem('warrants', ${idx})" class="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-600 text-rose-400 hover:text-white text-xs">
-                      ลบหมายจับนี้
-                    </button>
-                  ` : ''}
-                </div>
+                ` : ''}
               </div>
             `).join('')}
           </div>
@@ -1737,46 +2041,53 @@
       const file = event.target.files?.[0];
       const t = getActiveTarget();
       if (!file || !t || isReadOnlyMode) return;
-
-      if (file.type.startsWith('image/')) {
-        const compressed = await compressImage(file, 1000, 0.82);
-        t.warrants[idx].fileData = compressed;
+      try {
+        let dataUrl = '';
+        if (file.type.startsWith('image/')) {
+          dataUrl = await compressImage(file, 950, 0.8);
+        } else {
+          if (file.size > 750 * 1024) {
+            showToast('ไฟล์ PDF ใหญ่เกิน 750 KB กรุณาย่อขนาดไฟล์ก่อนแนบ', 'error');
+            return;
+          }
+          dataUrl = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(r.result);
+            r.onerror = rej;
+            r.readAsDataURL(file);
+          });
+        }
+        t.warrants[idx].fileData = dataUrl;
         t.warrants[idx].fileName = file.name;
-        t.warrants[idx].fileType = 'image/jpeg';
+        t.warrants[idx].fileType = file.type;
         await saveTargetToCloud(t);
         renderActiveTabContent();
-        showToast('แนบรูปภาพหมายจับเรียบร้อยแล้ว', 'success');
-      } else {
-        if (file.size > 750 * 1024) {
-          showToast('ไฟล์ PDF ใหญ่เกิน 750 KB อาจซิงค์ขึ้นคลาวด์ไม่ได้ แนะนำใช้ไฟล์รูปภาพหรือบีบอัด PDF ก่อน', 'error');
-        }
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-          t.warrants[idx].fileData = e.target.result;
-          t.warrants[idx].fileName = file.name;
-          t.warrants[idx].fileType = file.type;
-          await saveTargetToCloud(t);
-          renderActiveTabContent();
-          showToast('แนบไฟล์เอกสารหมายจับเรียบร้อยแล้ว', 'success');
-        };
-        reader.readAsDataURL(file);
+        showToast('แนบไฟล์หมายจับเรียบร้อยแล้ว', 'success');
+      } catch (e) {
+        showToast('แนบไฟล์หมายจับไม่สำเร็จ', 'error');
       }
     };
 
-    window.previewWarrant = function (idx) {
+    window.previewWarrantFile = function (idx) {
       const t = getActiveTarget();
       const w = t?.warrants?.[idx];
       if (!w || !w.fileData) return;
-
       document.getElementById('warrantModalTitle').textContent = `หมายจับเลขที่ ${w.warrantNo || '-'} (${w.fileName || 'เอกสาร'})`;
       const body = document.getElementById('warrantModalBody');
       if (w.fileType === 'application/pdf' || w.fileData.startsWith('data:application/pdf')) {
-        body.innerHTML = `<iframe src="${w.fileData}" class="w-full h-[70vh] rounded-xl bg-white"></iframe>`;
+        body.innerHTML = `<iframe src="${w.fileData}" class="w-full h-[70vh] rounded-xl border border-slate-800"></iframe>`;
       } else {
-        body.innerHTML = `<img src="${w.fileData}" class="max-h-[72vh] rounded-xl shadow-lg object-contain" />`;
+        body.innerHTML = `<img src="${w.fileData}" class="max-h-[70vh] rounded-xl shadow-lg" />`;
       }
-
-      document.getElementById('warrantModalPrintBtn').onclick = () => printSingleWarrant(idx);
+      document.getElementById('warrantModalPrintBtn').onclick = () => {
+        const printArea = document.getElementById('printArea');
+        if (w.fileType === 'application/pdf' || w.fileData.startsWith('data:application/pdf')) {
+          window.open(w.fileData, '_blank');
+        } else {
+          printArea.innerHTML = `<div style="text-align:center;padding:20px;"><h2>หมายจับเลขที่ ${escapeHtml(w.warrantNo || '')}</h2><img src="${w.fileData}" style="max-width:100%;height:auto;" /></div>`;
+          window.print();
+        }
+      };
       document.getElementById('warrantPreviewModal').classList.remove('hidden');
     };
 
@@ -1784,7 +2095,7 @@
       document.getElementById('warrantPreviewModal').classList.add('hidden');
     };
 
-    // 8. MEDIA & NOTES
+    // 8. MEDIA / ADDITIONAL INFO
     function renderMediaTab(t) {
       const list = t.media || [];
       const ro = isReadOnlyMode ? 'disabled' : '';
@@ -1794,46 +2105,50 @@
             <div>
               <h3 class="text-base font-bold text-white flex items-center gap-2">
                 <i data-lucide="film" class="w-5 h-5 text-orange-500"></i>
-                <span>8. ข้อมูลเพิ่มเติม รูปภาพวงจรปิด & ลิงก์หลักฐาน</span>
+                <span>8. ข้อมูลเพิ่มเติม & ภาพถ่ายหลักฐาน / ลิงก์คลิปวิดีโอ</span>
               </h3>
-              <p class="text-xs text-slate-400">บันทึกรูปภาพถ่ายภาคสนาม ภาพจากกล้อง CCTV ลิงก์คลิปวิดีโอ และบันทึกการสืบสวน</p>
+              <p class="text-xs text-slate-400">บันทึกภาพถ่ายกล้องวงจรปิด ภาพสืบสวน หรือวางลิงก์วิดีโอ/คลาวด์ภายนอก พร้อมคำบรรยาย</p>
             </div>
             ${!isReadOnlyMode ? `
-              <button onclick="addListItem('media', { title: '', videoUrl: '', imageData: '', note: '' })"
-                class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold">
-                + เพิ่มข้อมูลหลักฐาน
-              </button>
+              <div class="flex items-center gap-2">
+                <label class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold cursor-pointer">
+                  + อัปโหลดรูปภาพเพิ่มเติม
+                  <input type="file" accept="image/*" onchange="uploadMediaImage(event)" class="hidden" />
+                </label>
+                <button onclick="addListItem('media', { title: 'ลิงก์วิดีโอ / หลักฐาน', url: '', note: '', imageData: '' })"
+                  class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">
+                  + เพิ่มลิงก์วิดีโอ / บันทึก
+                </button>
+              </div>
             ` : ''}
           </div>
 
-          ${list.length === 0 ? `<p class="text-xs text-slate-500 text-center py-8">ยังไม่มีข้อมูลเพิ่มเติม</p>` : ''}
+          ${list.length === 0 ? `<p class="text-xs text-slate-500 text-center py-8">ยังไม่มีข้อมูลเพิ่มเติมหรือภาพถ่ายหลักฐาน</p>` : ''}
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${list.map((m, idx) => `
+            ${list.map((item, idx) => `
               <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                  <input type="text" ${ro} value="${escapeHtml(m.title || '')}" placeholder="หัวข้อหลักฐาน / สถานที่พบเห็น"
+                  <input type="text" ${ro} value="${escapeHtml(item.title || '')}" placeholder="หัวข้อภาพ / หลักฐาน"
                     onchange="updateListItem('media', ${idx}, 'title', this.value)"
-                    class="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-white outline-none" />
+                    class="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs font-bold text-orange-400 outline-none" />
                   ${!isReadOnlyMode ? `
                     <button onclick="removeListItem('media', ${idx})" class="p-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-600 hover:text-white">
                       <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                     </button>
                   ` : ''}
                 </div>
-                ${m.imageData ? `<img src="${m.imageData}" class="w-full max-h-52 object-cover rounded-xl border border-slate-800" />` : ''}
-                ${!isReadOnlyMode ? `
-                  <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-white cursor-pointer">
-                    <i data-lucide="image" class="w-3.5 h-3.5 text-orange-400"></i>
-                    <span>${m.imageData ? 'เปลี่ยนรูปภาพ' : 'แนบรูปภาพประกอบ'}</span>
-                    <input type="file" accept="image/*" onchange="uploadMediaImage(event, ${idx})" class="hidden" />
-                  </label>
+                ${item.imageData ? `<img src="${item.imageData}" class="w-full max-h-60 object-contain rounded-xl bg-slate-900 border border-slate-800" />` : ''}
+                <input type="text" ${ro} value="${escapeHtml(item.url || '')}" placeholder="ลิงก์วิดีโอ YouTube / Google Drive (ถ้ามี)"
+                  onchange="updateListItem('media', ${idx}, 'url', this.value)"
+                  class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+                ${item.url ? `
+                  <a href="${escapeHtml(item.url)}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs">
+                    <i data-lucide="play-circle" class="w-3.5 h-3.5"></i> เปิดดูลิงก์วิดีโอ/หลักฐาน
+                  </a>
                 ` : ''}
-                <input type="text" ${ro} value="${escapeHtml(m.videoUrl || '')}" placeholder="ลิงก์วิดีโอ / Google Drive (https://...)"
-                  onchange="updateListItem('media', ${idx}, 'videoUrl', this.value)"
-                  class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-sky-400 outline-none" />
                 <textarea rows="2" ${ro} onchange="updateListItem('media', ${idx}, 'note', this.value)"
-                  placeholder="บันทึกรายละเอียด..."
-                  class="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-white outline-none">${escapeHtml(m.note || '')}</textarea>
+                  placeholder="รายละเอียดบันทึกเพิ่มเติม..."
+                  class="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-xs text-white outline-none">${escapeHtml(item.note || '')}</textarea>
               </div>
             `).join('')}
           </div>
@@ -1841,46 +2156,51 @@
       `;
     }
 
-    window.uploadMediaImage = async function (event, idx) {
+    window.uploadMediaImage = async function (event) {
       const file = event.target.files?.[0];
       const t = getActiveTarget();
       if (!file || !t || isReadOnlyMode) return;
-      const compressed = await compressImage(file, 800, 0.78);
-      t.media[idx].imageData = compressed;
-      await saveTargetToCloud(t);
-      renderActiveTabContent();
-      showToast('อัปโหลดรูปภาพประกอบแล้ว', 'success');
+      try {
+        const compressed = await compressImage(file, 750, 0.78);
+        t.media = t.media || [];
+        t.media.unshift({ title: file.name, url: '', note: '', imageData: compressed });
+        await saveTargetToCloud(t);
+        renderActiveTabContent();
+        showToast('อัปโหลดภาพถ่ายเพิ่มเติมเรียบร้อยแล้ว', 'success');
+      } catch (e) {
+        showToast('อัปโหลดภาพไม่สำเร็จ', 'error');
+      }
     };
 
-    // GENERIC LIST CRUD HELPERS
-    window.addListItem = async function (listKey, defaultObj) {
+    // GENERIC LIST HELPERS
+    window.addListItem = async function (key, template) {
       const t = getActiveTarget();
       if (!t || isReadOnlyMode) return;
-      t[listKey] = t[listKey] || [];
-      t[listKey].push(defaultObj);
+      t[key] = t[key] || [];
+      t[key].push(template);
       await saveTargetToCloud(t);
-      renderWorkspaceHeader(t);
       renderActiveTabContent();
+      if (key === 'warrants') renderWorkspaceHeader(t);
     };
 
-    window.updateListItem = async function (listKey, idx, field, val) {
+    window.updateListItem = async function (key, idx, field, val) {
       const t = getActiveTarget();
       if (!t || isReadOnlyMode) return;
-      t[listKey][idx][field] = val;
+      t[key][idx][field] = val;
       await saveTargetToCloud(t);
-      renderWorkspaceHeader(t);
+      if (key === 'warrants') renderWorkspaceHeader(t);
     };
 
-    window.removeListItem = async function (listKey, idx) {
+    window.removeListItem = async function (key, idx) {
       const t = getActiveTarget();
       if (!t || isReadOnlyMode) return;
-      t[listKey].splice(idx, 1);
+      t[key].splice(idx, 1);
       await saveTargetToCloud(t);
-      renderWorkspaceHeader(t);
       renderActiveTabContent();
+      if (key === 'warrants') renderWorkspaceHeader(t);
     };
 
-    // BACKUP & RESTORE
+    // BACKUP EXPORT / IMPORT
     window.exportBackupJSON = function () {
       const payload = {
         exportedAt: getThaiTimestamp(),
@@ -1891,7 +2211,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `CTC_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `CTC_Backup_${Date.now()}.json`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('ดาวน์โหลดไฟล์สำรองข้อมูลเรียบร้อยแล้ว', 'success');
@@ -1899,7 +2219,7 @@
 
     window.importBackupJSON = function (event) {
       const file = event.target.files?.[0];
-      if (!file || isReadOnlyMode) return;
+      if (!file) return;
       const reader = new FileReader();
       reader.onload = async (e) => {
         try {
@@ -1907,102 +2227,100 @@
           const list = Array.isArray(parsed) ? parsed : (parsed.targets || []);
           for (const item of list) {
             if (item.id) {
-              const existingIdx = targetsData.findIndex((x) => x.id === item.id);
-              if (existingIdx >= 0) targetsData[existingIdx] = item;
+              const idx = targetsData.findIndex((x) => x.id === item.id);
+              if (idx >= 0) targetsData[idx] = item;
               else targetsData.push(item);
               await saveTargetToCloud(item);
             }
           }
           renderDashboard();
-          showToast(`นำเข้าข้อมูลสำเร็จ ${list.length} รายการ`, 'success');
+          showToast(`นำเข้าข้อมูลสำเร็จ (${list.length} รายการ)`, 'success');
         } catch (err) {
-          showToast('รูปแบบไฟล์สำรองข้อมูลไม่ถูกต้อง', 'error');
+          showToast('ไฟล์สำรองข้อมูลไม่ถูกต้อง', 'error');
         }
       };
       reader.readAsText(file);
     };
 
-    // PRINTING FUNCTIONS
-    window.printSingleWarrant = function (idx) {
-      const t = getActiveTarget();
-      const w = t?.warrants?.[idx];
-      if (!w || !w.fileData) return;
-      const printArea = document.getElementById('printArea');
-      if (w.fileType === 'application/pdf' || w.fileData.startsWith('data:application/pdf')) {
-        window.open(w.fileData, '_blank');
-        return;
-      }
-      printArea.innerHTML = `
-        <div style="padding: 16px; text-align: center;">
-          <h2 style="font-size: 18px; font-weight: bold; margin-bottom: 8px;">เอกสารหมายจับเลขที่ ${escapeHtml(w.warrantNo || '-')}</h2>
-          <p style="font-size: 13px; margin-bottom: 12px;">ผู้ต้องหา: ${escapeHtml(t.profile?.fullName || '-')} | ศาล: ${escapeHtml(w.court || '-')}</p>
-          <img src="${w.fileData}" style="max-width: 100%; max-height: 92vh; margin: 0 auto;" />
-        </div>
-      `;
-      window.print();
-    };
-
+    // FULL DOSSIER PRINT
     window.printFullDossier = function (targetId) {
       const t = targetsData.find((x) => x.id === targetId);
       if (!t) return;
       const p = t.profile || {};
+      const spouses = p.spouses || [];
+      const children = p.children || [];
       const printArea = document.getElementById('printArea');
 
       printArea.innerHTML = `
-        <div style="padding: 24px; font-family: 'Prompt', sans-serif; color: #000; line-height: 1.5;">
-          <div style="border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+        <div style="font-family: 'Prompt', sans-serif; padding: 24px; color: #111; line-height: 1.5;">
+          <div style="border-bottom: 2px solid #111; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
             <div>
-              <h1 style="font-size: 20px; font-weight: bold; margin: 0;">รายงานข้อมูลสืบสวนบุคคลเป้าหมาย (CTC DOSSIER)</h1>
-              <p style="font-size: 12px; margin: 4px 0 0;">รหัสแฟ้ม: ${escapeHtml(t.id)} • พิมพ์เมื่อ: ${getThaiTimestamp()}</p>
+              <h1 style="margin: 0; font-size: 20px; font-weight: 800;">CRIMINAL TRACKING CENTER (CTC)</h1>
+              <p style="margin: 2px 0 0; font-size: 12px; color: #444;">รายงานสรุปข้อมูลสืบสวนบุคคลเป้าหมาย • พิมพ์เมื่อ: ${getThaiTimestamp()}</p>
             </div>
-            ${p.photo ? `<img src="${p.photo}" style="width: 90px; height: 115px; object-fit: cover; border: 1px solid #000;" />` : ''}
+            ${p.photo ? `<img src="${p.photo}" style="width: 85px; height: 110px; object-fit: cover; border: 1px solid #999;" />` : ''}
           </div>
 
-          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 6px 10px; margin-top: 12px;">1. ประวัติบุคคล</h2>
-          <p style="font-size: 13px; margin: 6px 0;">
-            <strong>ชื่อ-นามสกุล:</strong> ${escapeHtml(p.fullName || '-')} |
-            <strong>ฉายา:</strong> ${escapeHtml(p.alias || '-')} |
-            <strong>อายุ:</strong> ${escapeHtml(p.age || '-')} ปี |
-            <strong>เลขบัตรประชาชน:</strong> ${escapeHtml(p.idCard || '-')}
-          </p>
-          <p style="font-size: 13px; margin: 6px 0;">
-            <strong>เบอร์โทรศัพท์:</strong> ${(p.phones || []).map((ph) => `${escapeHtml(ph.number)} (${escapeHtml(ph.carrier)})`).join(', ') || '-'}
-          </p>
-          <p style="font-size: 13px; margin: 6px 0;">
-            <strong>ที่อยู่หลัก:</strong> ${escapeHtml(p.mainAddress || '-')}
-          </p>
-          <p style="font-size: 13px; margin: 6px 0;">
-            <strong>ประวัติต้องโทษ:</strong> ${p.hasCriminalRecord ? escapeHtml(p.criminalHistoryNote || 'มีประวัติต้องโทษ') : 'ไม่มีประวัติต้องโทษ'}
-          </p>
+          <h3 style="background: #f1f5f9; padding: 6px 10px; font-size: 14px; margin: 12px 0 8px;">1. ข้อมูลประวัติบุคคล & การทำงาน</h3>
+          <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+            <tr><td style="padding: 4px; width: 32%;"><strong>ชื่อ-นามสกุล:</strong> ${escapeHtml(p.fullName || '-')}</td><td style="padding: 4px;"><strong>ฉายา:</strong> ${escapeHtml(p.alias || '-')}</td></tr>
+            <tr><td style="padding: 4px;"><strong>เลขบัตรประชาชน:</strong> ${escapeHtml(p.idCard || '-')}</td><td style="padding: 4px;"><strong>อายุ:</strong> ${escapeHtml(p.age || '-')} ปี</td></tr>
+            <tr><td colspan="2" style="padding: 4px;"><strong>เบอร์โทรศัพท์:</strong> ${(p.phones || []).map((x) => `${escapeHtml(x.number)} (${escapeHtml(x.carrier)})`).join(', ') || '-'}</td></tr>
+            <tr><td colspan="2" style="padding: 4px;"><strong>ที่อยู่หลัก:</strong> ${escapeHtml(p.mainAddress || '-')} ${p.mainAddressMap ? `[พิกัด: ${escapeHtml(p.mainAddressMap)}]` : ''}</td></tr>
+            <tr><td colspan="2" style="padding: 4px;"><strong>สถานะการทำงาน:</strong> ${escapeHtml(p.workStatus || '-')} • <strong>ที่ทำงาน:</strong> ${escapeHtml(p.workplace || '-')} ${p.workplaceMap ? `[พิกัด: ${escapeHtml(p.workplaceMap)}]` : ''}</td></tr>
+            <tr><td colspan="2" style="padding: 4px;"><strong>สถานภาพสมรส:</strong> ${escapeHtml(p.maritalStatus || 'โสด')} (คู่สมรส: ${escapeHtml(p.spouseCount || '0')} คน, บุตร: ${escapeHtml(p.childrenCount || '0')} คน)</td></tr>
+            <tr><td colspan="2" style="padding: 4px;"><strong>ประวัติต้องโทษ:</strong> ${p.hasCriminalRecord ? escapeHtml(p.criminalHistoryNote || 'มีประวัติ') : 'ไม่มีประวัติต้องโทษ'}</td></tr>
+          </table>
 
-          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 6px 10px; margin-top: 14px;">2. ที่อยู่ & แหล่งกบดานเพิ่มเติม (${(t.addresses || []).length})</h2>
-          ${(t.addresses || []).map((a) => `<p style="font-size: 12px; margin: 4px 0;">• <strong>${escapeHtml(a.label)}:</strong> ${escapeHtml(a.address)} (${escapeHtml(a.mapLink || '-')})</p>`).join('') || '<p style="font-size: 12px;">ไม่มีข้อมูล</p>'}
+          ${spouses.length > 0 ? `
+            <h3 style="background: #f1f5f9; padding: 6px 10px; font-size: 14px; margin: 14px 0 8px;">ข้อมูลคู่สมรส (ภรรยา / สามี)</h3>
+            ${spouses.map((sp, i) => `
+              <p style="font-size: 12px; margin: 4px 0;">
+                <strong>${i + 1}. ${escapeHtml(sp.name || '-')}</strong> (เลขบัตร: ${escapeHtml(sp.idCard || '-')})<br/>
+                ที่อยู่: ${escapeHtml(sp.address || '-')} ${sp.mapLink ? `[พิกัด: ${escapeHtml(sp.mapLink)}]` : ''}<br/>
+                การทำงาน: ${escapeHtml(sp.workStatus || '-')} • ที่ทำงาน: ${escapeHtml(sp.workplace || '-')} ${sp.workplaceMap ? `[พิกัด: ${escapeHtml(sp.workplaceMap)}]` : ''}
+              </p>
+            `).join('')}
+          ` : ''}
 
-          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 6px 10px; margin-top: 14px;">3. บัญชีโซเชียลมีเดีย (${(t.socials || []).length})</h2>
-          ${(t.socials || []).map((s) => `<p style="font-size: 12px; margin: 4px 0;">• <strong>${escapeHtml(s.platform)}:</strong> ${escapeHtml(s.accountName)} (${escapeHtml(s.handleOrId)})</p>`).join('') || '<p style="font-size: 12px;">ไม่มีข้อมูล</p>'}
+          ${children.length > 0 ? `
+            <h3 style="background: #f1f5f9; padding: 6px 10px; font-size: 14px; margin: 14px 0 8px;">รายชื่อบุตร</h3>
+            ${children.map((ch, i) => `
+              <p style="font-size: 12px; margin: 3px 0;">${i + 1}. ${escapeHtml(ch.name || '-')} • เลขบัตร: ${escapeHtml(ch.idCard || '-')} • อายุ: ${escapeHtml(ch.age || '-')} ปี</p>
+            `).join('')}
+          ` : ''}
 
-          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 6px 10px; margin-top: 14px;">4. บุคคลใกล้ชิด & ครอบครัว (${(t.associates || []).length})</h2>
-          ${(t.associates || []).map((a) => `<p style="font-size: 12px; margin: 4px 0;">• <strong>${escapeHtml(a.name)}</strong> (${escapeHtml(a.relation)}) โทร: ${escapeHtml(a.phone || '-')} ที่อยู่: ${escapeHtml(a.address || '-')}</p>`).join('') || '<p style="font-size: 12px;">ไม่มีข้อมูล</p>'}
+          ${(t.warrants || []).length > 0 ? `
+            <h3 style="background: #fee2e2; color: #991b1b; padding: 6px 10px; font-size: 14px; margin: 14px 0 8px;">ข้อมูลหมายจับ (${t.warrants.length} หมาย)</h3>
+            ${t.warrants.map((w) => `
+              <p style="font-size: 12px; margin: 4px 0;"><strong>เลขที่หมายจับ:</strong> ${escapeHtml(w.warrantNo)} | <strong>ศาล:</strong> ${escapeHtml(w.court)} | <strong>ข้อหา:</strong> ${escapeHtml(w.charge)}</p>
+            `).join('')}
+          ` : ''}
 
-          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 6px 10px; margin-top: 14px;">5. ยานพาหนะ (${(t.vehicles || []).length})</h2>
-          ${(t.vehicles || []).map((v) => `<p style="font-size: 12px; margin: 4px 0;">• ${escapeHtml(v.type)} ทะเบียน <strong>${escapeHtml(v.plate)} ${escapeHtml(v.province)}</strong> ${escapeHtml(v.brandModel)} สี${escapeHtml(v.color)}</p>`).join('') || '<p style="font-size: 12px;">ไม่มีข้อมูล</p>'}
+          ${(t.associates || []).length > 0 ? `
+            <h3 style="background: #f1f5f9; padding: 6px 10px; font-size: 14px; margin: 14px 0 8px;">บุคคลใกล้ชิด & เครือข่าย (${t.associates.length} ราย)</h3>
+            ${t.associates.map((a) => `
+              <p style="font-size: 12px; margin: 3px 0;">• <strong>${escapeHtml(a.name)}</strong> (${escapeHtml(a.relation)}) โทร: ${escapeHtml(a.phone || '-')} ที่อยู่: ${escapeHtml(a.address || '-')}</p>
+            `).join('')}
+          ` : ''}
 
-          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 6px 10px; margin-top: 14px;">6. ประวัติพัสดุ (${(t.parcels || []).length})</h2>
-          ${(t.parcels || []).map((pc) => `<p style="font-size: 12px; margin: 4px 0;">• [${escapeHtml(pc.courier)}] เลขพัสดุ ${escapeHtml(pc.trackingNo)} (${escapeHtml(pc.role)}: ${escapeHtml(pc.personName)}) โทร ${escapeHtml(pc.phone)}</p>`).join('') || '<p style="font-size: 12px;">ไม่มีข้อมูล</p>'}
-
-          <h2 style="font-size: 15px; font-weight: bold; background: #fee2e2; padding: 6px 10px; margin-top: 14px;">7. ข้อมูลหมายจับ (${(t.warrants || []).length})</h2>
-          ${(t.warrants || []).map((w) => `<p style="font-size: 12px; margin: 4px 0;">• <strong>หมายจับเลขที่ ${escapeHtml(w.warrantNo)}</strong> (${escapeHtml(w.court)}) ข้อหา: ${escapeHtml(w.charge)}</p>`).join('') || '<p style="font-size: 12px;">ไม่มีหมายจับ</p>'}
-
-          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 6px 10px; margin-top: 14px;">8. บันทึกข้อมูลเพิ่มเติม (${(t.media || []).length})</h2>
-          ${(t.media || []).map((m) => `<p style="font-size: 12px; margin: 4px 0;">• <strong>${escapeHtml(m.title)}:</strong> ${escapeHtml(m.note)} ${m.videoUrl ? `(${escapeHtml(m.videoUrl)})` : ''}</p>`).join('') || '<p style="font-size: 12px;">ไม่มีข้อมูล</p>'}
+          ${(t.vehicles || []).length > 0 ? `
+            <h3 style="background: #f1f5f9; padding: 6px 10px; font-size: 14px; margin: 14px 0 8px;">ยานพาหนะ (${t.vehicles.length} คัน)</h3>
+            ${t.vehicles.map((v) => `
+              <p style="font-size: 12px; margin: 3px 0;">• ${escapeHtml(v.type)} ทะเบียน <strong>${escapeHtml(v.plate)}</strong> ${escapeHtml(v.province)} (${escapeHtml(v.brandModel)} สี${escapeHtml(v.color)})</p>
+            `).join('')}
+          ` : ''}
         </div>
       `;
       window.print();
     };
 
-    if (window.lucide) lucide.createIcons();
-    initCloudSync();
-    applyDeviceModeUI();
+    // BOOTSTRAP
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      applyDeviceModeUI();
+      initCloudSync();
+    });
   </script>
 </body>
 </html>
