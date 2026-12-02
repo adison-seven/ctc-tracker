@@ -10,6 +10,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 
+  <!-- Mobile Home Screen & PWA Meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CTC" />
+  <meta name="application-name" content="CTC" />
+  <meta name="theme-color" content="#14171d" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="512x512" href="" />
+  <link id="pwa-manifest-link" rel="manifest" href="" />
+
   <!-- Font Awesome 6 -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 
@@ -938,130 +947,130 @@
     window.printSingleWarrantCard = printSingleWarrantCard;
     window.addExtraNoteRow = addExtraNoteRow;
     window.handleExtraNoteFileUpload = handleExtraNoteFileUpload;
-    window.saveExtraNotesPanel = saveExtraNotesPanel;
-    window.addTimelineRow = addTimelineRow;
-    window.openTimelineRowMap = openTimelineRowMap;
-    window.saveTimelinePanel = saveTimelinePanel;
-    window.renderLinkAnalysisGraph = renderLinkAnalysisGraph;
-    window.printFullDossier = printFullDossier;
-    window.printTargetById = printTargetById;
-
-    const TAB_DEFINITIONS = [
-      { id: 1, label: '1. ประวัติบุคคล', icon: 'fa-id-card' },
-      { id: 2, label: '2. รายการที่อยู่', icon: 'fa-location-dot' },
-      { id: 3, label: '3. ข้อมูลทางโซเชียล', icon: 'fa-share-nodes' },
-      { id: 4, label: '4. บุคคลใกล้ชิด', icon: 'fa-users' },
-      { id: 5, label: '5. ยานพาหนะ', icon: 'fa-car' },
-      { id: 6, label: '6. ข้อมูลพัสดุ', icon: 'fa-box-open' },
-      { id: 7, label: '7. หมายจับ', icon: 'fa-gavel' },
-      { id: 8, label: '8. ข้อมูลเพิ่มเติม', icon: 'fa-folder-plus' },
-      { id: 9, label: '9. ไทม์ไลน์', icon: 'fa-clock-rotate-left' },
-      { id: 10, label: '10. แผนผังเชื่อมโยง', icon: 'fa-diagram-project' }
-    ];
-
-    const CATEGORY_CONFIG = {
-      2: {
-        key: 'addresses',
-        title: '2. รายการที่อยู่ & แหล่งกบดาน',
-        subtitle: 'บันทึกที่อยู่ตามทะเบียนราษฎร ที่พักอาศัย แหล่งกบดาน และพิกัด Google Maps',
-        icon: 'fa-location-dot',
-        f1Label: 'ประเภทที่อยู่ (เช่น ทะเบียนราษฎร / บ้านพัก / คอนโด)',
-        f1Ph: 'เช่น บ้านพักปัจจุบัน / แหล่งกบดาน',
-        f2Label: 'รายละเอียดที่อยู่เต็ม',
-        f2Ph: 'บ้านเลขที่ หมู่ ซอย ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์',
-        f3Label: 'ลิงก์ Google Maps / ค่าพิกัด GPS / หมายเหตุ',
-        f3Ph: 'https://maps.google.com/?q=... หรือ 13.7563, 100.5018',
-        hasMap: true,
-        hasLink: false,
-        hasPhoto: false
-      },
-      3: {
-        key: 'socials',
-        title: '3. ข้อมูลทางโซเชียลทั้งหมด',
-        subtitle: 'รวมบัญชี Facebook, Line ID, TikTok, Instagram, X (Twitter), Telegram และช่องทางออนไลน์',
-        icon: 'fa-share-nodes',
-        f1Label: 'แพลตฟอร์ม (Facebook / Line ID / TikTok / IG / X / Telegram)',
-        f1Ph: 'เช่น Facebook / Line ID / TikTok',
-        f2Label: 'ชื่อบัญชี / ID / เบอร์โทรศัพท์ที่ผูกบัญชี',
-        f2Ph: 'เช่น ชาย บางปะอิน (ID: chai_bpi88 • โทร 089-452-8819)',
-        f3Label: 'ลิงก์ URL โปรไฟล์ / ความเคลื่อนไหวล่าสุด',
-        f3Ph: 'https://facebook.com/...',
-        hasMap: false,
-        hasLink: true,
-        hasPhoto: false
-      },
-      4: {
-        key: 'associates',
-        title: '4. บุคคลใกล้ชิด & เครือข่าย',
-        subtitle: 'บันทึกข้อมูลญาติ แฟน เพื่อนสนิท ผู้ร่วมขบวนการ พร้อมภาพถ่ายและแผนที่บ้าน',
-        icon: 'fa-users',
-        f1Label: 'ชื่อ-นามสกุล บุคคลใกล้ชิด & ความสัมพันธ์',
-        f1Ph: 'เช่น น.ส.วิภาวี ศรีสุข (ภรรยา / ผู้ร่วมขบวนการ)',
-        f2Label: 'เลขบัตรประชาชน / เบอร์โทรศัพท์ / ข้อมูลติดต่อ',
-        f2Ph: 'โทร 081-234-5678 • เลขบัตร 1-XXXX-XXXXX-XX-X',
-        f3Label: 'แผนที่บ้านบุคคลใกล้ชิด (ลิงก์ Google Maps / ที่อยู่บ้าน)',
-        f3Ph: 'วางลิงก์ Google Maps หรือที่อยู่บ้านบุคคลใกล้ชิด',
-        hasMap: true,
-        hasLink: false,
-        hasPhoto: true
-      },
-      5: {
-        key: 'vehicles',
-        title: '5. ยานพาหนะที่ครอบครอง / ใช้งาน',
-        subtitle: 'บันทึกหมายเลขทะเบียน ยี่ห้อ รุ่น สี ผู้ครอบครอง และจุดที่พบเห็นล่าสุด',
-        icon: 'fa-car',
-        f1Label: 'หมายเลขทะเบียน & จังหวัด',
-        f1Ph: 'เช่น กข 8899 พระนครศรีอยุธยา',
-        f2Label: 'ประเภทรถ / ยี่ห้อ / รุ่น / สี',
-        f2Ph: 'เช่น รถยนต์กระบะ Isuzu D-Max 4 ประตู สีดำ',
-        f3Label: 'ชื่อผู้ครอบครองตามเล่ม / พิกัดจุดพบเห็นล่าสุด',
-        f3Ph: 'ชื่อผู้ครอบครอง หรือลิงก์พิกัดจุดพบรถ',
-        hasMap: true,
-        hasLink: false,
-        hasPhoto: false
-      },
-      6: {
-        key: 'parcels',
-        title: '6. ข้อมูลพัสดุ & การจัดส่ง',
-        subtitle: 'จัดเรียงข้อมูลบริษัทขนส่ง เลข Tracking ผู้รับ-ผู้ส่ง ที่อยู่ และพิกัดจุดรับ-ส่งพัสดุ',
-        icon: 'fa-box-open',
-        f1Label: 'หมวด 1: บริษัทขนส่ง / เลขพัสดุ (Tracking No.)',
-        f1Ph: 'เช่น Flash Express • TH0123456789A',
-        f2Label: 'หมวด 2: ชื่อผู้รับ-ผู้ส่ง / เบอร์โทรหน้ากล่อง',
-        f2Ph: 'เช่น ผู้รับ: นายสมชาย โทร 089-452-8819',
-        f3Label: 'หมวด 3 & 4: ที่อยู่จัดส่งปลายทาง & พิกัดประกอบ (Google Maps / Lat,Lng)',
-        f3Ph: 'ที่อยู่จัดส่ง + ลิงก์ Google Maps หรือค่าพิกัด Lat,Lng',
-        hasMap: true,
-        hasLink: false,
-        hasPhoto: false
-      }
-    };
-
-    // ==================== 3D CTC FAVICON GENERATOR ====================
+    // ==================== 3D CTC FAVICON & MOBILE HOME SCREEN ICON ====================
     function apply3DCTCFavicon() {
-      const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
-        <defs>
-          <linearGradient id="bg3d" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="#2a313d"/>
-            <stop offset="100%" stop-color="#11141a"/>
-          </linearGradient>
-          <linearGradient id="orange3d" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#ffbe55"/>
-            <stop offset="100%" stop-color="#ea580c"/>
-          </linearGradient>
-        </defs>
-        <rect x="8" y="8" width="184" height="184" rx="40" fill="url(#bg3d)" stroke="#f97316" stroke-width="6"/>
-        <text x="100" y="122" text-anchor="middle" font-family="Arial Black, Inter, sans-serif" font-weight="900" font-size="68" fill="#111827" dy="5">CTC</text>
-        <text x="100" y="122" text-anchor="middle" font-family="Arial Black, Inter, sans-serif" font-weight="900" font-size="68" fill="#ffffff">C<tspan fill="url(#orange3d)">T</tspan>C</text>
-      </svg>`;
-      const href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+      // Draw a high-resolution 512x512 3D Embossed CTC PNG icon via Canvas for iOS/Android Home Screen & Favicon
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // 1. Dark Charcoal Metallic Background with Rounded Corners
+      const r = 104;
+      ctx.beginPath();
+      ctx.moveTo(r, 0);
+      ctx.lineTo(size - r, 0);
+      ctx.quadraticCurveTo(size, 0, size, r);
+      ctx.lineTo(size, size - r);
+      ctx.quadraticCurveTo(size, size, size - r, size);
+      ctx.lineTo(r, size);
+      ctx.quadraticCurveTo(0, size, 0, size - r);
+      ctx.lineTo(0, r);
+      ctx.quadraticCurveTo(0, 0, r, 0);
+      ctx.closePath();
+
+      const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+      bgGrad.addColorStop(0, '#2c3340');
+      bgGrad.addColorStop(0.55, '#171b22');
+      bgGrad.addColorStop(1, '#0d0f14');
+      ctx.fillStyle = bgGrad;
+      ctx.fill();
+
+      // Subtle glossy highlight on top half
+      ctx.save();
+      ctx.clip();
+      const gloss = ctx.createLinearGradient(0, 0, 0, size * 0.52);
+      gloss.addColorStop(0, 'rgba(255,255,255,0.14)');
+      gloss.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gloss;
+      ctx.fillRect(0, 0, size, size * 0.52);
+      ctx.restore();
+
+      // Inner Orange Accent Border
+      ctx.lineWidth = 12;
+      ctx.strokeStyle = 'rgba(249, 115, 22, 0.75)';
+      ctx.stroke();
+
+      // 2. 3D Extruded "CTC" Typography
+      ctx.font = '900 176px "Inter", "Arial Black", sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+
+      const centerY = 246;
+      const c1X = 118;
+      const tX = 256;
+      const c2X = 394;
+
+      // Deep 3D Shadow Extrusion Layers
+      for (let d = 14; d >= 1; d--) {
+        ctx.fillStyle = d > 6 ? '#090b0f' : '#374151';
+        ctx.fillText('C', c1X, centerY + d);
+        ctx.fillText('C', c2X, centerY + d);
+
+        ctx.fillStyle = d > 6 ? '#431407' : '#9a3412';
+        ctx.fillText('T', tX, centerY + d);
+      }
+
+      // Metallic White Gradient for "C" and "C"
+      const whiteGrad = ctx.createLinearGradient(0, centerY - 80, 0, centerY + 80);
+      whiteGrad.addColorStop(0, '#ffffff');
+      whiteGrad.addColorStop(0.5, '#e5e7eb');
+      whiteGrad.addColorStop(1, '#9ca3af');
+      ctx.fillStyle = whiteGrad;
+      ctx.fillText('C', c1X, centerY);
+      ctx.fillText('C', c2X, centerY);
+
+      // Glowing 3D Amber/Orange Gradient for center "T"
+      const orangeGrad = ctx.createLinearGradient(0, centerY - 80, 0, centerY + 80);
+      orangeGrad.addColorStop(0, '#ffd075');
+      orangeGrad.addColorStop(0.5, '#ff8c1a');
+      orangeGrad.addColorStop(1, '#ea580c');
+      ctx.fillStyle = orangeGrad;
+      ctx.fillText('T', tX, centerY);
+
+      // Subtitle "INTELLIGENCE"
+      ctx.font = '700 24px "Inter", sans-serif';
+      ctx.fillStyle = '#fb923c';
+      ctx.fillText('INTELLIGENCE', size / 2, 372);
+
+      const pngDataUrl = canvas.toDataURL('image/png');
+
+      // Apply to Browser Favicon
       let link = document.querySelector("link[rel~='icon']");
       if (!link) {
         link = document.createElement('link');
         link.rel = 'icon';
         document.head.appendChild(link);
       }
-      link.href = href;
+      link.type = 'image/png';
+      link.href = pngDataUrl;
+
+      // Apply to Apple Touch Icon (iPhone/iPad Home Screen)
+      const appleLink = document.getElementById('apple-touch-icon-link');
+      if (appleLink) appleLink.href = pngDataUrl;
+
+      // Generate Dynamic Web App Manifest (Android Home Screen Icon & Standalone Mode)
+      const manifest = {
+        name: 'CTC - Criminal Tracking Center',
+        short_name: 'CTC',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#14171d',
+        theme_color: '#14171d',
+        icons: [
+          {
+            src: pngDataUrl,
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any maskable'
+          }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      const manifestLink = document.getElementById('pwa-manifest-link');
+      if (manifestLink) manifestLink.href = manifestUrl;
     }
 
     // ==================== INITIAL DATA & STORAGE ====================
