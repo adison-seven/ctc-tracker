@@ -124,13 +124,13 @@
         visibility: visible;
       }
       #printArea {
-        position: fixed;
+        position: absolute;
         left: 0;
         top: 0;
         width: 100%;
         background: #ffffff !important;
         color: #000000 !important;
-        padding: 20px;
+        padding: 16px;
       }
     }
   </style>
@@ -1201,7 +1201,7 @@
       });
 
       container.innerHTML = `
-        <!-- ==================== SECTION 1: PROFILE, FAMILY, SSO, PHONES & WARRANTS ==================== -->
+        <!-- ==================== SECTION 1: PROFILE, FAMILY, SSO, WARRANTS ==================== -->
         <section id="sec-profile" class="bg-zinc-800 border border-zinc-700 rounded-3xl p-4 sm:p-6 space-y-6 shadow-xl">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-700 pb-4">
             <div class="flex items-center gap-2.5">
@@ -1211,6 +1211,11 @@
               <h2 class="text-base sm:text-lg font-extrabold text-white">1. ข้อมูลประวัติส่วนตัว ครอบครัว ประกันสังคม และหมายจับ</h2>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="printFullDossierReport()"
+                class="px-3.5 py-2 rounded-xl bg-black hover:bg-zinc-950 border border-sky-400 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md transition">
+                <i data-lucide="printer" class="w-4 h-4 text-white"></i>
+                <span>พิมพ์ข้อมูลทั้งหมด</span>
+              </button>
               <button type="button" onclick="openMasterTacticalMap()"
                 class="px-3.5 py-2 rounded-xl bg-black hover:bg-zinc-950 border border-white/50 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md transition">
                 <i data-lucide="layers" class="w-4 h-4 text-white"></i>
@@ -1360,6 +1365,11 @@
                             onchange="updateSocialFinanceField(${sfIdx}, 'value', this.value)"
                             class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-600 text-white text-xs font-mono focus:outline-none focus:border-white" />
                           ${['Facebook', 'TikTok', 'Line ID', 'Instagram'].includes(sf.type) ? `
+                            <button type="button" onclick="openSocialProfileLink(${sfIdx})"
+                              class="px-2.5 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 border border-sky-400 text-white text-xs font-extrabold flex items-center gap-1 shrink-0">
+                              <i data-lucide="external-link" class="w-3.5 h-3.5 text-white"></i>
+                              <span>เปิดลิงก์</span>
+                            </button>
                             <button type="button" onclick="viewSocialFinanceImage(${sfIdx})"
                               class="px-2.5 py-1.5 rounded-lg bg-black hover:bg-zinc-950 border ${sf.image ? 'border-white/60' : 'border-zinc-600'} text-white text-xs font-extrabold flex items-center gap-1 shrink-0">
                               <i data-lucide="image" class="w-3.5 h-3.5 text-white"></i>
@@ -1676,6 +1686,9 @@
               </div>
             `}
           </div>
+
+          <!-- 1.3.5 FAMILY TREE DIAGRAM (AUTO-GENERATED) -->
+          ${renderFamilyTreeSection(t)}
 
           <!-- 1.4 SOCIAL SECURITY (SSO) -->
           <div class="bg-zinc-900 border border-zinc-700 rounded-2xl p-4 space-y-3">
@@ -2202,6 +2215,97 @@
     }
 
     // ==================== RENDER SUB-CARDS ====================
+    function renderFamilyTreeNode(roleLabel, person, opts = {}) {
+      const p = person || {};
+      const name = p.name || p.fullName || 'ไม่ระบุชื่อ';
+      const idCard = p.idCard || '-';
+      const photo = p.photo || '';
+      const mapTarget = p.coords || p.homeCoords || p.address || p.homeAddress || '';
+      const isTarget = !!opts.isTarget;
+      const borderClass = isTarget ? 'border-amber-400 bg-zinc-950 shadow-lg shadow-amber-950/20' : 'border-zinc-700 bg-zinc-800';
+      const badgeClass = isTarget ? 'bg-amber-500 text-black' : 'bg-black text-white border border-zinc-600';
+
+      return `
+        <div class="w-44 sm:w-48 rounded-2xl border ${borderClass} p-2.5 flex flex-col items-center text-center gap-1.5 shrink-0">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeClass}">
+            ${escapeHtml(roleLabel)}
+          </span>
+          <div onclick="${photo ? `openImageViewer('${escapeHtml(roleLabel)}: ${escapeHtml(name)}', '${photo}')` : `showToast('ยังไม่มีภาพใบหน้าของบุคคลนี้')`}"
+            class="w-12 h-14 rounded-xl bg-black border border-zinc-600 overflow-hidden flex items-center justify-center cursor-pointer hover:border-white transition">
+            ${photo
+              ? `<img src="${photo}" class="w-full h-full object-cover" />`
+              : `<i data-lucide="user" class="w-5 h-5 text-white/50"></i>`
+            }
+          </div>
+          <p class="text-xs font-extrabold text-white line-clamp-1 w-full" title="${escapeHtml(name)}">${escapeHtml(name)}</p>
+          <p class="text-[10px] font-mono text-white/70">${escapeHtml(idCard)}</p>
+          ${mapTarget ? `
+            <button type="button" onclick="openMapsUrl('${escapeHtml(mapTarget)}')"
+              class="mt-0.5 px-2.5 py-0.5 rounded-lg bg-black hover:bg-zinc-900 border border-zinc-600 text-[10px] font-bold text-white flex items-center gap-1">
+              <i data-lucide="map-pin" class="w-3 h-3 text-white"></i>
+              <span>พิกัด/แผนที่</span>
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderFamilyTreeSection(t) {
+      const siblings = t.siblings || [];
+      const children = t.children || [];
+      const hasSpouse = t.spouse && (t.spouse.name || t.spouse.idCard || t.spouse.homeAddress || t.spouse.photo);
+
+      return `
+        <div class="bg-zinc-900 border border-zinc-700 rounded-2xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-2.5">
+            <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+              <i data-lucide="network" class="w-4 h-4 text-white"></i>
+              <span>แผนผังความสัมพันธ์ครอบครัว (Family Tree — เชื่อมโยงอัตโนมัติ)</span>
+            </h3>
+            <span class="text-[11px] text-white/65">คลิกที่รูปเพื่อขยายดูภาพใบหน้า หรือกดปุ่มแผนที่เพื่อนำทาง</span>
+          </div>
+
+          <div class="overflow-x-auto pb-2">
+            <div class="min-w-[640px] flex flex-col items-center">
+              <!-- GENERATION 1: PARENTS -->
+              <div class="flex items-center justify-center gap-4">
+                ${renderFamilyTreeNode('บิดา', t.father)}
+                <div class="h-0.5 w-6 bg-zinc-600"></div>
+                ${renderFamilyTreeNode('มารดา', t.mother)}
+              </div>
+
+              <!-- CONNECTOR LINE DOWN -->
+              <div class="w-0.5 h-6 bg-zinc-600"></div>
+
+              <!-- GENERATION 2: TARGET + SPOUSE + SIBLINGS -->
+              <div class="flex flex-wrap items-start justify-center gap-3 px-2 py-2 rounded-2xl border border-dashed border-zinc-700 bg-zinc-950/50">
+                ${siblings.map((sib, idx) => renderFamilyTreeNode(sib.relation || `พี่-น้อง #${idx + 1}`, sib)).join('')}
+
+                <div class="flex items-center gap-2">
+                  ${renderFamilyTreeNode('เป้าหมายหลัก', t, { isTarget: true })}
+                  ${hasSpouse ? `
+                    <div class="flex flex-col items-center">
+                      <span class="text-[10px] font-bold text-white/60 mb-0.5">สมรส</span>
+                      <div class="h-0.5 w-5 bg-amber-400"></div>
+                    </div>
+                    ${renderFamilyTreeNode('คู่สมรส', t.spouse)}
+                  ` : ''}
+                </div>
+              </div>
+
+              <!-- GENERATION 3: CHILDREN -->
+              ${children.length > 0 ? `
+                <div class="w-0.5 h-6 bg-zinc-600"></div>
+                <div class="flex flex-wrap items-start justify-center gap-3">
+                  ${children.map((ch, idx) => renderFamilyTreeNode(`บุตรคนที่ #${idx + 1}`, ch)).join('')}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     function renderParentCard(roleTitle, roleKey, personObj) {
       const p = personObj || { name: '', idCard: '', address: '', coords: '', photo: '' };
       return `
@@ -2338,7 +2442,7 @@
       if (!t || !isMasterMode) return;
       t[field] = val;
       saveLocalOnly();
-      if (field === 'ssoWorkStatus') renderDossier(t.id);
+      if (field === 'ssoWorkStatus' || field === 'fullName' || field === 'idCard') renderDossier(t.id);
     }
 
     async function uploadTargetMainPhoto(e) {
@@ -2428,6 +2532,37 @@
         return;
       }
       openImageViewer(`หลักฐาน ${sf.type}: ${sf.value || '-'} (${t.fullName})`, sf.image);
+    }
+
+    function openSocialProfileLink(idx) {
+      const t = getCurrentTarget();
+      if (!t || !t.socialsAndFinance[idx]) return;
+      const sf = t.socialsAndFinance[idx];
+      const raw = String(sf.value || '').trim();
+      if (!raw) {
+        showToast(`กรุณากรอกลิงก์หรือไอดีของ ${sf.type} ก่อนเปิดลิงก์`);
+        return;
+      }
+
+      if (/^https?:\/\//i.test(raw)) {
+        window.open(raw, '_blank', 'noopener,noreferrer');
+        return;
+      }
+
+      const cleanHandle = raw.replace(/^@/, '');
+      let targetUrl = '';
+      if (sf.type === 'Facebook') {
+        targetUrl = `https://www.facebook.com/${encodeURIComponent(cleanHandle)}`;
+      } else if (sf.type === 'TikTok') {
+        targetUrl = `https://www.tiktok.com/@${encodeURIComponent(cleanHandle)}`;
+      } else if (sf.type === 'Instagram') {
+        targetUrl = `https://www.instagram.com/${encodeURIComponent(cleanHandle)}/`;
+      } else if (sf.type === 'Line ID') {
+        targetUrl = `https://line.me/ti/p/~${encodeURIComponent(cleanHandle)}`;
+      } else {
+        targetUrl = `https://www.google.com/search?q=${encodeURIComponent(raw)}`;
+      }
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
     }
 
     function copyPlainText(text, toastMsg = 'คัดลอกข้อมูลเรียบร้อย') {
@@ -2596,18 +2731,232 @@
       setTimeout(() => printArea.classList.add('hidden'), 500);
     }
 
+    function printFullDossierReport() {
+      const t = getCurrentTarget();
+      if (!t) return;
+      const printArea = document.getElementById('printArea');
+      const nowStr = new Date().toLocaleString('th-TH', { dateStyle: 'long', timeStyle: 'short' });
+
+      const phonesHtml = (t.phones || []).length > 0
+        ? t.phones.map((p, i) => `${i + 1}. ${escapeHtml(p.number || '-')} (${escapeHtml(p.carrier || '-')})`).join(' | ')
+        : '-';
+
+      const socialsHtml = (t.socialsAndFinance || []).length > 0
+        ? t.socialsAndFinance.map(sf => `<li><strong>${escapeHtml(sf.type)}:</strong> ${escapeHtml(sf.value || '-')} ${sf.note ? `(${escapeHtml(sf.note)})` : ''}</li>`).join('')
+        : '<li>ไม่มีข้อมูล</li>';
+
+      const warrantsHtml = (t.warrants || []).length > 0
+        ? t.warrants.map((w, i) => `
+          <div style="border: 1px solid #999; padding: 8px 10px; margin-bottom: 8px; border-radius: 6px;">
+            <div><strong>หมายจับที่ #${i + 1}:</strong> เลขที่ ${escapeHtml(w.warrantNo || '-')} | <strong>ศาล:</strong> ${escapeHtml(w.court || '-')} | <strong>วันที่ออกหมาย:</strong> ${escapeHtml(w.issueDate || '-')}</div>
+            <div style="margin-top: 4px;"><strong>ข้อหา:</strong> ${escapeHtml(w.charge || '-')}</div>
+            ${w.image ? `<div style="margin-top: 8px;"><img src="${w.image}" style="max-width: 100%; max-height: 450px; border: 1px solid #ccc;" /></div>` : ''}
+          </div>
+        `).join('')
+        : '<p style="margin: 4px 0;">ไม่มีรายการหมายจับ</p>';
+
+      const siblingsHtml = (t.siblings || []).length > 0
+        ? t.siblings.map((s, i) => `
+          <tr>
+            <td style="border:1px solid #ccc; padding:6px;">พี่-น้อง #${i + 1} (${escapeHtml(s.relation || '-')})</td>
+            <td style="border:1px solid #ccc; padding:6px;">${escapeHtml(s.name || '-')}</td>
+            <td style="border:1px solid #ccc; padding:6px;">${escapeHtml(s.idCard || '-')}</td>
+            <td style="border:1px solid #ccc; padding:6px;">${escapeHtml(s.address || '-')} ${s.coords ? `(GPS: ${escapeHtml(s.coords)})` : ''}</td>
+          </tr>
+        `).join('')
+        : '';
+
+      const childrenHtml = (t.children || []).length > 0
+        ? t.children.map((c, i) => `
+          <tr>
+            <td style="border:1px solid #ccc; padding:6px;">บุตร #${i + 1} (${escapeHtml(c.ageDob || '-')})</td>
+            <td style="border:1px solid #ccc; padding:6px;">${escapeHtml(c.name || '-')}</td>
+            <td style="border:1px solid #ccc; padding:6px;">${escapeHtml(c.idCard || '-')}</td>
+            <td style="border:1px solid #ccc; padding:6px;">${escapeHtml(c.address || '-')} | สถานศึกษา/ที่ทำงาน: ${escapeHtml(c.schoolOrWork || '-')}</td>
+          </tr>
+        `).join('')
+        : '';
+
+      const locationsHtml = (t.locations || []).length > 0
+        ? t.locations.map((loc, i) => `
+          <div style="border-bottom: 1px dashed #ccc; padding: 6px 0;">
+            <strong>${i + 1}. [${escapeHtml(loc.category || '-')}] ${escapeHtml(loc.label || '-')}</strong><br/>
+            ที่อยู่: ${escapeHtml(loc.address || '-')} | พิกัด GPS: ${escapeHtml(loc.coords || '-')} | หมายเหตุ: ${escapeHtml(loc.note || '-')}
+          </div>
+        `).join('')
+        : '<p style="margin: 4px 0;">ไม่มีข้อมูลแหล่งกบดานหรือสถานที่ประจำ</p>';
+
+      const vehiclesHtml = (t.vehicles || []).length > 0
+        ? t.vehicles.map((v, i) => `
+          <div style="border-bottom: 1px dashed #ccc; padding: 6px 0;">
+            <strong>${i + 1}. ทะเบียน ${escapeHtml(v.plate || '-')}</strong> — ${escapeHtml(v.brandModel || '-')} (ผู้ครอบครอง: ${escapeHtml(v.owner || '-')})<br/>
+            บันทึกกล้อง NSB: ${escapeHtml(v.nsbNote || '-')}
+            ${(v.nsbImages || []).length > 0 ? `<div style="margin-top:6px; display:flex; gap:8px; flex-wrap:wrap;">${v.nsbImages.map(src => `<img src="${src}" style="height:120px; border:1px solid #ccc;" />`).join('')}</div>` : ''}
+          </div>
+        `).join('')
+        : '<p style="margin: 4px 0;">ไม่มีข้อมูลยานพาหนะ</p>';
+
+      const parcelsHtml = (t.parcels || []).length > 0
+        ? t.parcels.map((p, i) => `
+          <tr>
+            <td style="border:1px solid #ccc; padding:5px;">${i + 1}</td>
+            <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(p.date || '-')}</td>
+            <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(p.courier || '-')} (${escapeHtml(p.trackingNo || '-')})</td>
+            <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(p.receiverInfo || '-')}</td>
+            <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(p.coords || '-')}</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="5" style="border:1px solid #ccc; padding:6px; text-align:center;">ไม่มีข้อมูลพัสดุ</td></tr>';
+
+      const signalsHtml = (t.signals || []).length > 0
+        ? t.signals.map((s, i) => {
+          const pIdx = Number.isInteger(s.phoneIndex) ? s.phoneIndex : 0;
+          const ph = (t.phones || [])[pIdx] || { number: `เบอร์ #${pIdx + 1}`, carrier: s.carrier || '-' };
+          return `
+            <tr>
+              <td style="border:1px solid #ccc; padding:5px;">${i + 1}</td>
+              <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(ph.number || '-')} (${escapeHtml(ph.carrier || s.carrier || '-')})</td>
+              <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(s.time || '-')}</td>
+              <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(s.coords || '-')}</td>
+              <td style="border:1px solid #ccc; padding:5px;">${escapeHtml(s.note || '-')}</td>
+            </tr>
+          `;
+        }).join('')
+        : '<tr><td colspan="5" style="border:1px solid #ccc; padding:6px; text-align:center;">ไม่มีข้อมูลเสาสัญญาณ</td></tr>';
+
+      const evidencesHtml = (t.evidences || []).length > 0
+        ? `<div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:8px;">
+            ${t.evidences.map((ev, i) => `
+              <div style="width:210px; border:1px solid #ccc; padding:6px; text-align:center;">
+                <img src="${ev.src}" style="width:100%; height:150px; object-fit:cover;" />
+                <div style="font-size:11px; margin-top:4px;">${i + 1}. ${escapeHtml(ev.caption || 'ภาพหลักฐาน')}</div>
+              </div>
+            `).join('')}
+          </div>`
+        : '<p style="margin: 4px 0;">ไม่มีภาพถ่ายหลักฐาน</p>';
+
+      printArea.innerHTML = `
+        <div style="font-family: 'Sarabun', sans-serif; color: #000; font-size: 13px; line-height: 1.5;">
+          <div style="border-bottom: 3px solid #000; padding-bottom: 10px; margin-bottom: 14px; display:flex; justify-content:space-between; align-items:flex-end;">
+            <div>
+              <div style="font-size: 11px; font-weight: bold; letter-spacing: 1px;">CRIMINAL TRACKING CENTER (CTC)</div>
+              <h1 style="font-size: 20px; font-weight: bold; margin: 2px 0 0 0;">แฟ้มข้อมูลสืบสวนและติดตามบุคคลเป้าหมาย (ฉบับสมบูรณ์)</h1>
+            </div>
+            <div style="font-size: 11px; text-align: right;">พิมพ์เมื่อ: ${escapeHtml(nowStr)}</div>
+          </div>
+
+          <!-- 1. CORE PROFILE -->
+          <div style="display:flex; gap:16px; border: 1px solid #000; padding: 12px; border-radius: 8px; margin-bottom: 14px;">
+            ${t.photo ? `<img src="${t.photo}" style="width:110px; height:135px; object-fit:cover; border:1px solid #666; border-radius:6px; shrink:0;" />` : ''}
+            <div style="flex:1;">
+              <div style="font-size: 17px; font-weight: bold;">${escapeHtml(t.fullName || 'ไม่ระบุชื่อ')} ${t.alias ? `(ฉายา: ${escapeHtml(t.alias)})` : ''}</div>
+              <div style="margin-top: 4px;"><strong>เลขประจำตัวประชาชน:</strong> ${escapeHtml(t.idCard || '-')} &nbsp;|&nbsp; <strong>วันเกิด/อายุ:</strong> ${escapeHtml(t.dobAge || '-')}</div>
+              <div style="margin-top: 4px;"><strong>สถานะคดี:</strong> ${escapeHtml(t.status || '-')}</div>
+              <div style="margin-top: 4px;"><strong>เบอร์โทรศัพท์เป้าหมาย:</strong> ${phonesHtml}</div>
+              <div style="margin-top: 4px;"><strong>โซเชียลมีเดีย & บัญชีการเงิน:</strong><ul style="margin: 2px 0 0 18px; padding: 0;">${socialsHtml}</ul></div>
+            </div>
+          </div>
+
+          <!-- WARRANTS -->
+          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 5px 10px; border-left: 4px solid #000; margin: 12px 0 8px 0;">ข้อมูลหมายจับ</h2>
+          ${warrantsHtml}
+
+          <!-- FAMILY -->
+          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 5px 10px; border-left: 4px solid #000; margin: 14px 0 8px 0;">ข้อมูลเครือญาติและครอบครัว</h2>
+          <table style="width:100%; border-collapse: collapse; font-size: 12px; margin-bottom: 10px;">
+            <thead>
+              <tr style="background:#f5f5f5;">
+                <th style="border:1px solid #ccc; padding:6px; text-align:left;">ความสัมพันธ์</th>
+                <th style="border:1px solid #ccc; padding:6px; text-align:left;">ชื่อ - นามสกุล</th>
+                <th style="border:1px solid #ccc; padding:6px; text-align:left;">เลขบัตรประชาชน</th>
+                <th style="border:1px solid #ccc; padding:6px; text-align:left;">ที่อยู่ / พิกัด</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="border:1px solid #ccc; padding:6px;">บิดา</td>
+                <td style="border:1px solid #ccc; padding:6px;">${escapeHtml(t.father.name || '-')}</td>
+                <td style="border:1px solid #ccc; padding:6px;">${escapeHtml(t.father.idCard || '-')}</td>
+                <td style="border:1px solid #ccc; padding:6px;">${escapeHtml(t.father.address || '-')} ${t.father.coords ? `(GPS: ${escapeHtml(t.father.coords)})` : ''}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #ccc; padding:6px;">มารดา</td>
+                <td style="border:1px solid #ccc; padding:6px;">${escapeHtml(t.mother.name || '-')}</td>
+                <td style="border:1px solid #ccc; padding:6px;">${escapeHtml(t.mother.idCard || '-')}</td>
+                <td style="border:1px solid #ccc; padding:6px;">${escapeHtml(t.mother.address || '-')} ${t.mother.coords ? `(GPS: ${escapeHtml(t.mother.coords)})` : ''}</td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #ccc; padding:6px;">คู่สมรส</td>
+                <td style="border:1px solid #ccc; padding:6px;">${escapeHtml(t.spouse.name || '-')}</td>
+                <td style="border:1px solid #ccc; padding:6px;">${escapeHtml(t.spouse.idCard || '-')}</td>
+                <td style="border:1px solid #ccc; padding:6px;">บ้าน: ${escapeHtml(t.spouse.homeAddress || '-')} | ที่ทำงาน: ${escapeHtml(t.spouse.workplace || '-')}</td>
+              </tr>
+              ${siblingsHtml}
+              ${childrenHtml}
+            </tbody>
+          </table>
+
+          <!-- SSO -->
+          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 5px 10px; border-left: 4px solid #000; margin: 14px 0 8px 0;">ข้อมูลประกันสังคมและสถานที่ทำงาน</h2>
+          <p style="margin: 4px 0;">
+            <strong>สถานะ:</strong> ${t.ssoWorkStatus === 'working' ? 'ทำงานอยู่' : 'ไม่ได้ทำงาน / ว่างงาน'}
+            ${t.ssoWorkStatus === 'working' ? ` | <strong>นายจ้าง:</strong> ${escapeHtml(t.ssoWorkplaceName || '-')} | <strong>ที่ตั้ง:</strong> ${escapeHtml(t.ssoWorkplaceAddress || '-')} | <strong>พิกัด:</strong> ${escapeHtml(t.ssoWorkplaceCoords || '-')}` : ''}
+          </p>
+
+          <!-- LOCATIONS -->
+          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 5px 10px; border-left: 4px solid #000; margin: 14px 0 8px 0;">ที่อยู่ แหล่งกบดาน บ้านเพื่อนสนิท & สถานที่ไปเป็นประจำ</h2>
+          ${locationsHtml}
+
+          <!-- VEHICLES -->
+          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 5px 10px; border-left: 4px solid #000; margin: 14px 0 8px 0;">ยานพาหนะ & ข้อมูลกล้องตรวจจับทะเบียน (NSB)</h2>
+          ${vehiclesHtml}
+
+          <!-- PARCELS -->
+          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 5px 10px; border-left: 4px solid #000; margin: 14px 0 8px 0;">ประวัติการรับ-ส่งพัสดุ</h2>
+          <table style="width:100%; border-collapse: collapse; font-size: 12px; margin-bottom: 10px;">
+            <thead>
+              <tr style="background:#f5f5f5;">
+                <th style="border:1px solid #ccc; padding:5px;">#</th>
+                <th style="border:1px solid #ccc; padding:5px;">วันที่/เวลา</th>
+                <th style="border:1px solid #ccc; padding:5px;">ขนส่ง / เลขพัสดุ</th>
+                <th style="border:1px solid #ccc; padding:5px;">ผู้รับ / จุดรับ</th>
+                <th style="border:1px solid #ccc; padding:5px;">พิกัด GPS</th>
+              </tr>
+            </thead>
+            <tbody>${parcelsHtml}</tbody>
+          </table>
+
+          <!-- SIGNALS -->
+          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 5px 10px; border-left: 4px solid #000; margin: 14px 0 8px 0;">ข้อมูลพิกัดเสาสัญญาณโทรศัพท์ (G-MoN)</h2>
+          <table style="width:100%; border-collapse: collapse; font-size: 12px; margin-bottom: 10px;">
+            <thead>
+              <tr style="background:#f5f5f5;">
+                <th style="border:1px solid #ccc; padding:5px;">#</th>
+                <th style="border:1px solid #ccc; padding:5px;">หมายเลขโทรศัพท์</th>
+                <th style="border:1px solid #ccc; padding:5px;">วัน/เวลา</th>
+                <th style="border:1px solid #ccc; padding:5px;">พิกัด GPS</th>
+                <th style="border:1px solid #ccc; padding:5px;">รายละเอียดเสา</th>
+              </tr>
+            </thead>
+            <tbody>${signalsHtml}</tbody>
+          </table>
+
+          <!-- EVIDENCES -->
+          <h2 style="font-size: 15px; font-weight: bold; background: #eee; padding: 5px 10px; border-left: 4px solid #000; margin: 14px 0 8px 0;">ภาพถ่ายหลักฐาน & ตำหนิรูปพรรณ</h2>
+          ${evidencesHtml}
+        </div>
+      `;
+
+      printArea.classList.remove('hidden');
+      window.print();
+      setTimeout(() => printArea.classList.add('hidden'), 600);
+    }
+
     // Family (Father, Mother, Siblings, Spouse, Children)
     function updateParentField(roleKey, key, val) {
       const t = getCurrentTarget();
       if (!t || !isMasterMode) return;
       t[roleKey][key] = val;
-      saveLocalOnly();
-    }
-
-    function addSiblingItem() {
-      const t = getCurrentTarget();
-      if (!t || !isMasterMode) return;
-      t.siblings.push({ relation: 'พี่-น้อง', name: '', idCard: '', address: '', coords: '', photo: '' });
       saveLocalOnly();
       renderDossier(t.id);
     }
@@ -2617,13 +2966,6 @@
       if (!t || !isMasterMode || !t.siblings[idx]) return;
       t.siblings[idx][key] = val;
       saveLocalOnly();
-    }
-
-    function removeSiblingItem(idx) {
-      const t = getCurrentTarget();
-      if (!t || !isMasterMode) return;
-      t.siblings.splice(idx, 1);
-      saveLocalOnly();
       renderDossier(t.id);
     }
 
@@ -2632,13 +2974,6 @@
       if (!t || !isMasterMode) return;
       t.spouse[key] = val;
       saveLocalOnly();
-    }
-
-    function addChildItem() {
-      const t = getCurrentTarget();
-      if (!t || !isMasterMode) return;
-      t.children.push({ name: '', idCard: '', ageDob: '', address: '', coords: '', schoolOrWork: '', photo: '' });
-      saveLocalOnly();
       renderDossier(t.id);
     }
 
@@ -2646,13 +2981,6 @@
       const t = getCurrentTarget();
       if (!t || !isMasterMode || !t.children[idx]) return;
       t.children[idx][key] = val;
-      saveLocalOnly();
-    }
-
-    function removeChildItem(idx) {
-      const t = getCurrentTarget();
-      if (!t || !isMasterMode) return;
-      t.children.splice(idx, 1);
       saveLocalOnly();
       renderDossier(t.id);
     }
