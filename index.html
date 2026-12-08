@@ -169,8 +169,11 @@
             <span id="role-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700">
               โหมดแก้ไข (Master)
             </span>
+            <span id="cloud-sync-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-700">
+              ● กำลังเชื่อมต่อคลาวด์...
+            </span>
           </div>
-          <p class="text-zinc-400 text-xs">Criminal Tracking Center • Intelligence & Spatial Analysis Database</p>
+          <p class="text-zinc-400 text-xs">Criminal Tracking Center • Real-Time Cloud Intelligence Database</p>
         </div>
       </div>
 
@@ -197,6 +200,9 @@
         <button id="btn-change-pass" onclick="openChangePasswordModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 text-purple-300 border border-purple-800/70 hover:bg-purple-950/50 transition" title="เปลี่ยนรหัสผ่าน Admin">
           ตั้งรหัสผ่าน Admin
         </button>
+        <button id="btn-cloud-config" onclick="openCloudConfigModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 text-cyan-300 border border-cyan-800/70 hover:bg-cyan-950/50 transition" title="ตั้งค่าการเชื่อมต่อคลาวด์ข้ามเครื่อง (สำหรับนำไปโฮสต์เอง)">
+          ตั้งค่าคลาวด์
+        </button>
         <button id="btn-wipe-mission" onclick="wipeAllMissionData()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-950 text-amber-200 border border-amber-700 hover:bg-amber-900 transition" title="ล้างข้อมูลทั้งหมดเมื่อเสร็จสิ้นภารกิจ">
           ล้างข้อมูลจบภารกิจ
         </button>
@@ -206,6 +212,37 @@
       </div>
     </div>
   </header>
+
+  <!-- MODAL: CLOUD CONFIG (สำหรับนำไปโฮสต์บน GitHub Pages / โฮสต์ส่วนตัว) -->
+  <div id="cloud-config-modal" class="fixed inset-0 z-50 bg-black/90 hidden items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-white">ตั้งค่าฐานข้อมูลออนไลน์ข้ามเครื่อง (Real-Time Cloud)</h3>
+          <p class="text-[11px] text-zinc-400">ซิงค์ข้อมูลจากคอมพิวเตอร์ขึ้นมือถือลูกทีมทุกคนอัตโนมัติโดยไม่ต้องส่งไฟล์</p>
+        </div>
+        <button onclick="closeCloudConfigModal()" class="text-zinc-400 hover:text-white text-sm font-bold">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div class="p-3 rounded-lg bg-cyan-950/30 border border-cyan-800/70 text-cyan-200 leading-relaxed">
+          • หากเปิดใช้งานบนหน้าเว็บนี้ ระบบจะเชื่อมต่อคลาวด์ส่วนกลางให้อัตโนมัติทันที<br/>
+          • หากดาวน์โหลดไฟล์ <code>.html</code> ไปโฮสต์เอง (เช่น GitHub Pages) สามารถวาง <b>Firebase Web Config (JSON)</b> ฟรีด้านล่างเพื่อให้ซิงค์ข้ามเครื่องได้ตลอดไป
+        </div>
+        <div>
+          <label class="block font-semibold text-zinc-300 mb-1">รหัสห้องภารกิจ (Mission Room ID)</label>
+          <input type="text" id="cloud-room-id-input" class="dark-input text-xs" placeholder="เช่น ctc-mission-01" />
+        </div>
+        <div>
+          <label class="block font-semibold text-zinc-300 mb-1">Firebase Config JSON (เว้นว่างไว้หากใช้คลาวด์อัตโนมัติของระบบ)</label>
+          <textarea id="cloud-firebase-json-input" rows="4" class="dark-input text-xs font-mono" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeCloudConfigModal()" class="px-3.5 py-1.5 rounded-lg font-semibold bg-zinc-800 text-zinc-300 hover:bg-zinc-700">ปิด</button>
+          <button type="button" onclick="saveCloudConfigSettings()" class="px-4 py-1.5 rounded-lg font-bold bg-cyan-600 hover:bg-cyan-500 text-white">บันทึกและเชื่อมต่อใหม่</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- MAIN CONTAINER -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5">
@@ -298,6 +335,199 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-white text-black font-bold text-xs px-4 py-2.5 rounded-full shadow-2xl border border-zinc-300 hidden transition"></div>
 
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const CUSTOM_FB_CFG_KEY = 'ctc_custom_firebase_cfg_v1';
+    const CUSTOM_ROOM_ID_KEY = 'ctc_custom_room_id_v1';
+
+    let cloudDb = null;
+    let cloudUser = null;
+    let cloudUnsubscribe = null;
+    let isCloudConnected = false;
+
+    function updateCloudBadge(status, text) {
+      const el = document.getElementById('cloud-sync-badge');
+      if (!el) return;
+      el.textContent = text;
+      if (status === 'online') {
+        el.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-700';
+      } else if (status === 'syncing') {
+        el.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700';
+      } else {
+        el.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-700';
+      }
+    }
+
+    function getActiveFirebaseConfig() {
+      try {
+        const customRaw = localStorage.getItem(CUSTOM_FB_CFG_KEY);
+        if (customRaw && customRaw.trim()) {
+          return JSON.parse(customRaw);
+        }
+      } catch (e) { console.warn('Invalid custom firebase config:', e); }
+
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try {
+          return typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+        } catch (e) { console.warn(e); }
+      }
+      return null;
+    }
+
+    function getActiveAppNamespace() {
+      const customRoom = (localStorage.getItem(CUSTOM_ROOM_ID_KEY) || '').trim();
+      if (customRoom) return customRoom.replace(/[^a-zA-Z0-9_-]/g, '_');
+      return typeof __app_id !== 'undefined' && __app_id ? __app_id : 'default-app-id';
+    }
+
+    window.initRealtimeCloudSync = async function () {
+      try {
+        if (cloudUnsubscribe) {
+          cloudUnsubscribe();
+          cloudUnsubscribe = null;
+        }
+        const fbConfig = getActiveFirebaseConfig();
+        if (!fbConfig || !fbConfig.apiKey) {
+          isCloudConnected = false;
+          updateCloudBadge('offline', '● โหมดออฟไลน์ในเครื่อง');
+          return;
+        }
+
+        updateCloudBadge('syncing', '● กำลังเชื่อมต่อคลาวด์...');
+        for (const existing of getApps()) {
+          await deleteApp(existing);
+        }
+
+        const app = initializeApp(fbConfig);
+        const auth = getAuth(app);
+        cloudDb = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token && !localStorage.getItem(CUSTOM_FB_CFG_KEY)) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        cloudUser = auth.currentUser;
+        if (!cloudUser) return;
+
+        const appId = getActiveAppNamespace();
+        const targetsColRef = collection(cloudDb, 'artifacts', appId, 'public', 'data', 'ctc_targets');
+
+        let isInitialSnapshot = true;
+        cloudUnsubscribe = onSnapshot(targetsColRef, (snapshot) => {
+          isCloudConnected = true;
+          updateCloudBadge('online', '● ออนไลน์เรียลไทม์ (ซิงค์อัตโนมัติ)');
+
+          const remoteList = [];
+          snapshot.forEach((docSnap) => {
+            const data = docSnap.data();
+            if (data && data.id) {
+              remoteList.push(window.normalizeTarget(data));
+            }
+          });
+
+          if (remoteList.length > 0) {
+            remoteList.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            window.setTargetsFromCloud(remoteList);
+          } else if (isInitialSnapshot && window.getTargetsArray().length > 0) {
+            // อัปโหลดข้อมูลเริ่มต้นขึ้นคลาวด์ครั้งแรกถ้าคลาวด์ยังว่างอยู่
+            window.getTargetsArray().forEach(t => window.pushTargetToCloud(t));
+          }
+          isInitialSnapshot = false;
+        }, (err) => {
+          console.error('Firestore listener error:', err);
+          isCloudConnected = false;
+          updateCloudBadge('offline', '● ซิงค์ออฟไลน์ (ตรวจสอบสิทธิ์คลาวด์)');
+        });
+      } catch (err) {
+        console.error('Cloud init failed:', err);
+        isCloudConnected = false;
+        updateCloudBadge('offline', '● โหมดออฟไลน์ในเครื่อง');
+      }
+    };
+
+    window.pushTargetToCloud = async function (targetObj) {
+      if (!cloudDb || !cloudUser || !targetObj || !targetObj.id) return;
+      try {
+        updateCloudBadge('syncing', '● กำลังซิงค์ขึ้นคลาวด์...');
+        const appId = getActiveAppNamespace();
+        const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'ctc_targets', targetObj.id);
+        const payload = JSON.parse(JSON.stringify({ ...targetObj, updatedAt: Date.now() }));
+        await setDoc(docRef, payload);
+        updateCloudBadge('online', '● ออนไลน์เรียลไทม์ (ซิงค์แล้ว)');
+      } catch (err) {
+        console.error('Cloud save error:', err);
+        if (String(err).includes('exceeds the maximum allowed size')) {
+          window.showToast('ไฟล์แนบในแฟ้มนี้มีขนาดใหญ่เกิน 1MB สำหรับคลาวด์ กรุณาลดขนาดภาพ');
+        }
+        updateCloudBadge('offline', '● บันทึกในเครื่อง (คลาวด์ขัดข้อง)');
+      }
+    };
+
+    window.deleteTargetFromCloud = async function (targetId) {
+      if (!cloudDb || !cloudUser || !targetId) return;
+      try {
+        const appId = getActiveAppNamespace();
+        const docRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'ctc_targets', targetId);
+        await deleteDoc(docRef);
+      } catch (err) {
+        console.error('Cloud delete error:', err);
+      }
+    };
+
+    window.wipeAllCloudTargets = async function (idsList) {
+      if (!cloudDb || !cloudUser || !Array.isArray(idsList)) return;
+      for (const id of idsList) {
+        await window.deleteTargetFromCloud(id);
+      }
+    };
+
+    window.openCloudConfigModal = function () {
+      const modal = document.getElementById('cloud-config-modal');
+      const roomInp = document.getElementById('cloud-room-id-input');
+      const jsonInp = document.getElementById('cloud-firebase-json-input');
+      if (roomInp) roomInp.value = localStorage.getItem(CUSTOM_ROOM_ID_KEY) || '';
+      if (jsonInp) jsonInp.value = localStorage.getItem(CUSTOM_FB_CFG_KEY) || '';
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    };
+
+    window.closeCloudConfigModal = function () {
+      const modal = document.getElementById('cloud-config-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    };
+
+    window.saveCloudConfigSettings = function () {
+      const roomVal = (document.getElementById('cloud-room-id-input')?.value || '').trim();
+      const jsonVal = (document.getElementById('cloud-firebase-json-input')?.value || '').trim();
+      if (jsonVal) {
+        try {
+          JSON.parse(jsonVal);
+        } catch (e) {
+          window.showToast('รูปแบบ Firebase Config JSON ไม่ถูกต้อง');
+          return;
+        }
+        localStorage.setItem(CUSTOM_FB_CFG_KEY, jsonVal);
+      } else {
+        localStorage.removeItem(CUSTOM_FB_CFG_KEY);
+      }
+      if (roomVal) localStorage.setItem(CUSTOM_ROOM_ID_KEY, roomVal);
+      else localStorage.removeItem(CUSTOM_ROOM_ID_KEY);
+
+      window.closeCloudConfigModal();
+      window.initRealtimeCloudSync();
+      window.showToast('บันทึกการตั้งค่าคลาวด์และเชื่อมต่อใหม่แล้ว');
+    };
+  </script>
+
   <script>
     // Configure PDF.js Worker
     if (typeof pdfjsLib !== 'undefined') {
@@ -329,6 +559,7 @@
       const delBtn = document.getElementById('btn-delete-target');
       const importBtn = document.getElementById('btn-import-json');
       const changePassBtn = document.getElementById('btn-change-pass');
+      const cloudCfgBtn = document.getElementById('btn-cloud-config');
       const wipeBtn = document.getElementById('btn-wipe-mission');
 
       if (isViewerAccount) {
@@ -342,6 +573,7 @@
         if (delBtn) delBtn.classList.add('hidden');
         if (importBtn) importBtn.classList.add('hidden');
         if (changePassBtn) changePassBtn.classList.add('hidden');
+        if (cloudCfgBtn) cloudCfgBtn.classList.add('hidden');
         if (wipeBtn) wipeBtn.classList.add('hidden');
       } else {
         if (badge) {
@@ -357,6 +589,7 @@
         if (delBtn) delBtn.classList.remove('hidden');
         if (importBtn) importBtn.classList.remove('hidden');
         if (changePassBtn) changePassBtn.classList.remove('hidden');
+        if (cloudCfgBtn) cloudCfgBtn.classList.remove('hidden');
         if (wipeBtn) wipeBtn.classList.remove('hidden');
       }
     }
@@ -373,6 +606,9 @@
         applyRolePermissionsUI(role);
         loadTargetsFromStorage();
         switchView('directory');
+        if (typeof window.initRealtimeCloudSync === 'function') {
+          window.initRealtimeCloudSync();
+        }
       } else {
         gate.classList.remove('hidden');
         shell.classList.add('hidden');
@@ -455,15 +691,18 @@
       showToast('บันทึกรหัสผ่าน Admin ใหม่เรียบร้อยแล้ว');
     };
 
-    window.wipeAllMissionData = function () {
+    window.wipeAllMissionData = async function () {
       if (sessionStorage.getItem(AUTH_SESSION_ROLE_KEY) !== 'admin') return;
-      if (!confirm('⚠️ ยืนยันการล้างข้อมูลเป้าหมายทั้งหมดในเครื่องนี้เพื่อทำลายข้อมูลหลังจบภารกิจใช่หรือไม่? (ไม่สามารถกู้คืนได้หากไม่ได้สำรองไฟล์ไว้)')) return;
+      if (!confirm('⚠️ ยืนยันการล้างข้อมูลเป้าหมายทั้งหมดทั้งบนคลาวด์ออนไลน์และในเครื่องนี้เพื่อทำลายข้อมูลหลังจบภารกิจใช่หรือไม่?')) return;
+      const oldIds = targets.map(x => x.id);
       targets = [];
       localStorage.removeItem(STORAGE_KEY);
-      saveTargetsToStorage();
+      if (typeof window.wipeAllCloudTargets === 'function') {
+        await window.wipeAllCloudTargets(oldIds);
+      }
       currentTargetId = null;
       switchView('directory');
-      showToast('ล้างข้อมูลทั้งหมดเรียบร้อยแล้ว');
+      showToast('ทำลายข้อมูลทั้งหมดทั้งบนคลาวด์และในเครื่องเรียบร้อยแล้ว');
     };
 
     function applyCustomAppIcons() {
@@ -795,21 +1034,18 @@
       } else {
         if (typeof t.ssoInfo.pastWorkDocData !== 'string') t.ssoInfo.pastWorkDocData = '';
         if (typeof t.ssoInfo.pastWorkDocName !== 'string') t.ssoInfo.pastWorkDocName = '';
+        if (typeof t.ssoInfo.docData !== 'string') t.ssoInfo.docData = '';
+        if (typeof t.ssoInfo.docName !== 'string') t.ssoInfo.docName = '';
       }
       if (!Array.isArray(t.hideouts)) t.hideouts = [];
       if (!Array.isArray(t.vehicles)) {
         t.vehicles = [];
       } else {
         t.vehicles = t.vehicles.map(v => ({
+          ...v,
           status: v.status || 'ปกติ',
           otherStatusReason: v.otherStatusReason || '',
-          plate: v.plate || '',
-          modelColor: v.modelColor || '',
-          owner: v.owner || '',
-          nsbFound: v.nsbFound || (v.nsbPoint ? 'found' : 'not_found'),
-          nsbPoint: v.nsbPoint || '',
-          nsbTime: v.nsbTime || '',
-          nsbCoords: v.nsbCoords || ''
+          nsbFound: v.nsbFound || (v.nsbPoint ? 'found' : 'not_found')
         }));
       }
       if (!Array.isArray(t.parcels)) t.parcels = [];
@@ -818,13 +1054,38 @@
       return t;
     }
 
-    function saveTargetsToStorage() {
+    function saveTargetsToStorage(specificTarget = null) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(targets));
       } catch (e) {
         showToast('พื้นที่จัดเก็บเบราว์เซอร์ใกล้เต็ม กรุณากดสำรองข้อมูล .json');
       }
+      if (typeof window.pushTargetToCloud === 'function') {
+        const targetToSync = specificTarget || getCurrentTarget();
+        if (targetToSync) {
+          window.pushTargetToCloud(targetToSync);
+        }
+      }
     }
+
+    window.normalizeTarget = normalizeTarget;
+    window.getTargetsArray = () => targets;
+    window.setTargetsFromCloud = (remoteList) => {
+      targets = remoteList;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(targets));
+      } catch (e) { console.warn(e); }
+
+      if (currentView === 'directory') {
+        renderDirectory();
+      } else if (currentView === 'dossier') {
+        const activeEl = document.activeElement;
+        const isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT');
+        if (!isTyping) {
+          renderDossier();
+        }
+      }
+    };
 
     function getCurrentTarget() {
       return targets.find(x => x.id === currentTargetId) || null;
@@ -1057,20 +1318,24 @@
         evidences: []
       });
       targets.unshift(newObj);
-      saveTargetsToStorage();
+      saveTargetsToStorage(newObj);
       expandedExtraWarrants = false;
       switchView('dossier', newObj.id);
-      showToast('สร้างแฟ้มเป้าหมายใหม่เรียบร้อยแล้ว');
+      showToast('สร้างแฟ้มเป้าหมายใหม่และซิงค์ขึ้นคลาวด์แล้ว');
     }
 
     function deleteCurrentTarget() {
       if (!isMasterMode || !currentTargetId) return;
-      if (!confirm('ยืนยันการลบแฟ้มข้อมูลเป้าหมายนี้ถาวรใช่หรือไม่?')) return;
-      targets = targets.filter(x => x.id !== currentTargetId);
-      saveTargetsToStorage();
+      if (!confirm('ยืนยันการลบแฟ้มข้อมูลเป้าหมายนี้ถาวรทั้งบนคลาวด์และในเครื่องใช่หรือไม่?')) return;
+      const deletedId = currentTargetId;
+      targets = targets.filter(x => x.id !== deletedId);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(targets)); } catch (e) {}
+      if (typeof window.deleteTargetFromCloud === 'function') {
+        window.deleteTargetFromCloud(deletedId);
+      }
       currentTargetId = targets.length > 0 ? targets[0].id : null;
       switchView('directory');
-      showToast('ลบแฟ้มเป้าหมายเรียบร้อยแล้ว');
+      showToast('ลบแฟ้มเป้าหมายออกจากคลาวด์เรียบร้อยแล้ว');
     }
 
     // ==========================================
@@ -2920,17 +3185,16 @@
           const parsed = JSON.parse(ev.target.result);
           if (Array.isArray(parsed)) {
             targets = parsed.map(normalizeTarget);
-            saveTargetsToStorage();
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(targets)); } catch (err) {}
+            targets.forEach(item => { if (typeof window.pushTargetToCloud === 'function') window.pushTargetToCloud(item); });
             switchView('directory');
-            showToast(`นำเข้าข้อมูลสำเร็จ ${targets.length} เป้าหมาย`);
+            showToast(`นำเข้าและซิงค์ข้อมูลขึ้นคลาวด์สำเร็จ ${targets.length} เป้าหมาย`);
           } else if (parsed && Array.isArray(parsed.targets)) {
             targets = parsed.targets.map(normalizeTarget);
-            saveTargetsToStorage();
-            if (Array.isArray(parsed.users) && parsed.users.length > 0) {
-              saveAllUsers(parsed.users);
-            }
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(targets)); } catch (err) {}
+            targets.forEach(item => { if (typeof window.pushTargetToCloud === 'function') window.pushTargetToCloud(item); });
             switchView('directory');
-            showToast(`นำเข้าข้อมูล ${targets.length} เป้าหมาย และอัปเดตบัญชีผู้ใช้งานสำเร็จ`);
+            showToast(`นำเข้าและซิงค์ข้อมูลขึ้นคลาวด์สำเร็จ ${targets.length} เป้าหมาย`);
           }
         } catch (err) {
           showToast('ไฟล์สำรองข้อมูลไม่ถูกต้อง');
