@@ -8,7 +8,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="CTC DB" />
   <link id="pwa-manifest-link" rel="manifest" href="" />
-  <link id="apple-touch-icon-link" rel="apple-touch-icon" href="" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="" />
+  <link id="favicon-link" rel="icon" type="image/png" href="" />
   <title>ระบบฐานข้อมูลสืบสวนและติดตามเป้าหมาย CTC (ฉบับสมบูรณ์)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -394,10 +395,49 @@
       if (loginLogo) loginLogo.innerHTML = CTC_RADAR_ICON_SVG;
       if (headerLogo) headerLogo.innerHTML = CTC_RADAR_ICON_SVG;
 
-      // Apply to PWA Apple Touch Icon & Manifest
-      const iconDataUri = 'data:image/svg+xml;utf8,' + encodeURIComponent(CTC_RADAR_ICON_SVG);
-      const appleIcon = document.getElementById('apple-touch-icon-link');
-      if (appleIcon) appleIcon.href = iconDataUri;
+      // Render SVG to high-res PNG Data URL because iOS Safari ignores SVG in apple-touch-icon
+      const svgBlob = new Blob([CTC_RADAR_ICON_SVG], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#080c0e';
+          ctx.fillRect(0, 0, 512, 512);
+          ctx.drawImage(img, 0, 0, 512, 512);
+          const pngDataUrl = canvas.toDataURL('image/png');
+
+          const appleIcon = document.getElementById('apple-touch-icon-link');
+          if (appleIcon) appleIcon.href = pngDataUrl;
+
+          const favIcon = document.getElementById('favicon-link');
+          if (favIcon) favIcon.href = pngDataUrl;
+
+          const manifestObj = {
+            name: 'ระบบฐานข้อมูลสืบสวนและติดตามเป้าหมาย CTC',
+            short_name: 'CTC DB',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#000000',
+            theme_color: '#000000',
+            icons: [
+              { src: pngDataUrl, sizes: '180x180', type: 'image/png' },
+              { src: pngDataUrl, sizes: '512x512', type: 'image/png' }
+            ]
+          };
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+          const manifestLink = document.getElementById('pwa-manifest-link');
+          if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+        } catch (err) {
+          console.warn('PNG icon conversion warning:', err);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      };
+      img.src = url;
     }
 
     // ==========================================
