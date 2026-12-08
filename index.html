@@ -233,8 +233,8 @@
           <input type="text" id="cloud-room-id-input" class="dark-input text-xs" placeholder="เช่น ctc-mission-01" />
         </div>
         <div>
-          <label class="block font-semibold text-zinc-300 mb-1">Firebase Config JSON (เว้นว่างไว้หากใช้คลาวด์อัตโนมัติของระบบ)</label>
-          <textarea id="cloud-firebase-json-input" rows="4" class="dark-input text-xs font-mono" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+          <label class="block font-semibold text-zinc-300 mb-1">วางโค้ด Firebase Config ที่ก๊อปมาจาก Firebase Console ได้เลยทันที</label>
+          <textarea id="cloud-firebase-json-input" rows="5" class="dark-input text-xs font-mono" placeholder='วางทั้งชุด const firebaseConfig = { apiKey: "...", ... }; ที่ก๊อปจากปุ่ม Copy ของ Firebase ได้เลย'></textarea>
         </div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeCloudConfigModal()" class="px-3.5 py-1.5 rounded-lg font-semibold bg-zinc-800 text-zinc-300 hover:bg-zinc-700">ปิด</button>
@@ -376,7 +376,7 @@
         const customRaw = localStorage.getItem(CUSTOM_FB_CFG_KEY);
         if (customRaw && customRaw.trim()) {
           const parsed = JSON.parse(customRaw);
-          if (parsed && parsed.apiKey && parsed.projectId) {
+          if (parsed && parsed.apiKey && parsed.projectId && parsed.projectId !== 'ctc-tracker-db') {
             return parsed;
           } else {
             localStorage.removeItem(CUSTOM_FB_CFG_KEY);
@@ -478,6 +478,11 @@
         });
       } catch (err) {
         console.error('Cloud init failed:', err);
+        if (localStorage.getItem(CUSTOM_FB_CFG_KEY)) {
+          localStorage.removeItem(CUSTOM_FB_CFG_KEY);
+          setTimeout(() => window.initRealtimeCloudSync(), 300);
+          return;
+        }
         isCloudConnected = false;
         lastCloudErrorMsg = err?.code || err?.message || 'Init Error';
         updateCloudBadge('offline', `● ออฟไลน์ (${lastCloudErrorMsg})`);
@@ -542,15 +547,27 @@
 
     window.saveCloudConfigSettings = function () {
       const roomVal = (document.getElementById('cloud-room-id-input')?.value || '').trim();
-      const jsonVal = (document.getElementById('cloud-firebase-json-input')?.value || '').trim();
-      if (jsonVal) {
+      let rawInput = (document.getElementById('cloud-firebase-json-input')?.value || '').trim();
+      if (rawInput) {
+        let parsedCfg = null;
         try {
-          JSON.parse(jsonVal);
+          parsedCfg = JSON.parse(rawInput);
         } catch (e) {
-          window.showToast('รูปแบบ Firebase Config JSON ไม่ถูกต้อง');
+          // รองรับการวางโค้ด JS object ตรงๆ จาก Firebase Console เช่น const firebaseConfig = { apiKey: "...", ... };
+          const objMatch = rawInput.match(/\{[\s\S]*\}/);
+          if (objMatch) {
+            try {
+              parsedCfg = (new Function('return ' + objMatch[0]))();
+            } catch (err2) {
+              parsedCfg = null;
+            }
+          }
+        }
+        if (!parsedCfg || !parsedCfg.apiKey || !parsedCfg.projectId) {
+          window.showToast('ไม่พบค่า apiKey หรือ projectId ในข้อความที่วาง กรุณากด Copy จาก Firebase อีกครั้ง');
           return;
         }
-        localStorage.setItem(CUSTOM_FB_CFG_KEY, jsonVal);
+        localStorage.setItem(CUSTOM_FB_CFG_KEY, JSON.stringify(parsedCfg));
       } else {
         localStorage.removeItem(CUSTOM_FB_CFG_KEY);
       }
