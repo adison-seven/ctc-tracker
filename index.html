@@ -169,7 +169,7 @@
             <span id="role-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700">
               โหมดแก้ไข (Master)
             </span>
-            <span id="cloud-sync-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-700">
+            <span id="cloud-sync-badge" onclick="diagnoseCloudSync()" title="คลิกเพื่อตรวจสอบหรือรีเซ็ตการเชื่อมต่อคลาวด์" class="cursor-pointer text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-700">
               ● กำลังเชื่อมต่อคลาวด์...
             </span>
           </div>
@@ -356,17 +356,18 @@
     let cloudUser = null;
     let cloudUnsubscribe = null;
     let isCloudConnected = false;
+    let lastCloudErrorMsg = '';
 
     function updateCloudBadge(status, text) {
       const el = document.getElementById('cloud-sync-badge');
       if (!el) return;
       el.textContent = text;
       if (status === 'online') {
-        el.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-700';
+        el.className = 'cursor-pointer text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-cyan-950 text-cyan-300 border border-cyan-700';
       } else if (status === 'syncing') {
-        el.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700';
+        el.className = 'cursor-pointer text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700 animate-pulse';
       } else {
-        el.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-700';
+        el.className = 'cursor-pointer text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-900 text-zinc-400 border border-zinc-700';
       }
     }
 
@@ -374,9 +375,17 @@
       try {
         const customRaw = localStorage.getItem(CUSTOM_FB_CFG_KEY);
         if (customRaw && customRaw.trim()) {
-          return JSON.parse(customRaw);
+          const parsed = JSON.parse(customRaw);
+          if (parsed && parsed.apiKey && parsed.projectId) {
+            return parsed;
+          } else {
+            localStorage.removeItem(CUSTOM_FB_CFG_KEY);
+          }
         }
-      } catch (e) { console.warn('Invalid custom firebase config:', e); }
+      } catch (e) {
+        console.warn('Invalid custom firebase config, clearing:', e);
+        localStorage.removeItem(CUSTOM_FB_CFG_KEY);
+      }
 
       if (EMBEDDED_TEAM_FIREBASE_CONFIG && EMBEDDED_TEAM_FIREBASE_CONFIG.apiKey) {
         return EMBEDDED_TEAM_FIREBASE_CONFIG;
@@ -396,8 +405,18 @@
       return 'ctc-tracker-mission-live';
     }
 
+    window.diagnoseCloudSync = function () {
+      if (isCloudConnected) {
+        window.showToast('เชื่อมต่อคลาวด์ ctc-tracker-db ปกติ (ซิงค์เรียลไทม์ทำงานอยู่)');
+      } else {
+        window.showToast(lastCloudErrorMsg ? `สาเหตุออฟไลน์: ${lastCloudErrorMsg} (กำลังลองเชื่อมต่อใหม่...)` : 'กำลังเชื่อมต่อคลาวด์ ctc-tracker-db ใหม่...');
+        window.initRealtimeCloudSync();
+      }
+    };
+
     window.initRealtimeCloudSync = async function () {
       try {
+        lastCloudErrorMsg = '';
         if (cloudUnsubscribe) {
           cloudUnsubscribe();
           cloudUnsubscribe = null;
@@ -405,6 +424,7 @@
         const fbConfig = getActiveFirebaseConfig();
         if (!fbConfig || !fbConfig.apiKey) {
           isCloudConnected = false;
+          lastCloudErrorMsg = 'ไม่พบค่า Firebase Config';
           updateCloudBadge('offline', '● โหมดออฟไลน์ในเครื่อง');
           return;
         }
@@ -420,7 +440,11 @@
 
         await signInAnonymously(auth);
         cloudUser = auth.currentUser;
-        if (!cloudUser) return;
+        if (!cloudUser) {
+          lastCloudErrorMsg = 'Anonymous Auth ไม่สำเร็จ';
+          updateCloudBadge('offline', '● ออฟไลน์ (Auth ล้มเหลว)');
+          return;
+        }
 
         const appId = getActiveAppNamespace();
         const targetsColRef = collection(cloudDb, 'artifacts', appId, 'public', 'data', 'ctc_targets');
@@ -428,6 +452,7 @@
         let isInitialSnapshot = true;
         cloudUnsubscribe = onSnapshot(targetsColRef, (snapshot) => {
           isCloudConnected = true;
+          lastCloudErrorMsg = '';
           updateCloudBadge('online', '● ออนไลน์เรียลไทม์ (ซิงค์อัตโนมัติ)');
 
           const remoteList = [];
@@ -442,19 +467,20 @@
             remoteList.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
             window.setTargetsFromCloud(remoteList);
           } else if (isInitialSnapshot && window.getTargetsArray().length > 0) {
-            // อัปโหลดข้อมูลเริ่มต้นขึ้นคลาวด์ครั้งแรกถ้าคลาวด์ยังว่างอยู่
             window.getTargetsArray().forEach(t => window.pushTargetToCloud(t));
           }
           isInitialSnapshot = false;
         }, (err) => {
           console.error('Firestore listener error:', err);
           isCloudConnected = false;
-          updateCloudBadge('offline', '● ซิงค์ออฟไลน์ (ตรวจสอบสิทธิ์คลาวด์)');
+          lastCloudErrorMsg = err?.code || err?.message || 'Firestore Error';
+          updateCloudBadge('offline', `● ออฟไลน์ (${lastCloudErrorMsg})`);
         });
       } catch (err) {
         console.error('Cloud init failed:', err);
         isCloudConnected = false;
-        updateCloudBadge('offline', '● โหมดออฟไลน์ในเครื่อง');
+        lastCloudErrorMsg = err?.code || err?.message || 'Init Error';
+        updateCloudBadge('offline', `● ออฟไลน์ (${lastCloudErrorMsg})`);
       }
     };
 
