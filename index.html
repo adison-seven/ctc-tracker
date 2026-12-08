@@ -342,6 +342,15 @@
 
     const CUSTOM_FB_CFG_KEY = 'ctc_custom_firebase_cfg_v1';
     const CUSTOM_ROOM_ID_KEY = 'ctc_custom_room_id_v1';
+    const EMBEDDED_TEAM_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAvTDXv4gM7Lpr0486aCBgg69kE27bLOZo",
+      authDomain: "ctc-tracker-db.firebaseapp.com",
+      projectId: "ctc-tracker-db",
+      storageBucket: "ctc-tracker-db.firebasestorage.app",
+      messagingSenderId: "1013839866718",
+      appId: "1:1013839866718:web:f88e4226e39f8c67f7bdcf",
+      measurementId: "G-707E5LXE81"
+    };
 
     let cloudDb = null;
     let cloudUser = null;
@@ -369,6 +378,10 @@
         }
       } catch (e) { console.warn('Invalid custom firebase config:', e); }
 
+      if (EMBEDDED_TEAM_FIREBASE_CONFIG && EMBEDDED_TEAM_FIREBASE_CONFIG.apiKey) {
+        return EMBEDDED_TEAM_FIREBASE_CONFIG;
+      }
+
       if (typeof __firebase_config !== 'undefined' && __firebase_config) {
         try {
           return typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
@@ -380,7 +393,7 @@
     function getActiveAppNamespace() {
       const customRoom = (localStorage.getItem(CUSTOM_ROOM_ID_KEY) || '').trim();
       if (customRoom) return customRoom.replace(/[^a-zA-Z0-9_-]/g, '_');
-      return typeof __app_id !== 'undefined' && __app_id ? __app_id : 'default-app-id';
+      return 'ctc-tracker-mission-live';
     }
 
     window.initRealtimeCloudSync = async function () {
@@ -405,11 +418,7 @@
         const auth = getAuth(app);
         cloudDb = getFirestore(app);
 
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token && !localStorage.getItem(CUSTOM_FB_CFG_KEY)) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
+        await signInAnonymously(auth);
         cloudUser = auth.currentUser;
         if (!cloudUser) return;
 
