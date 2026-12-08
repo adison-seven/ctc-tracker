@@ -86,51 +86,61 @@
   <!-- LOGIN GATE OVERLAY (หน้าเข้าสู่ระบบรักษาความปลอดภัย) -->
   <!-- ========================================================= -->
   <div id="login-gate-screen" class="fixed inset-0 z-50 bg-black flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-zinc-900 border border-zinc-700 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6 animate-fade">
+    <div class="w-full max-w-md bg-zinc-900 border border-zinc-700 rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5 animate-fade">
       <div class="flex flex-col items-center text-center space-y-2">
-        <div id="login-logo-container" class="w-24 h-24 rounded-2xl overflow-hidden shadow-2xl border border-emerald-500/40 bg-zinc-950 flex items-center justify-center"></div>
+        <div id="login-logo-container" ondblclick="toggleAdminLoginBox()" class="w-24 h-24 rounded-2xl overflow-hidden shadow-2xl border border-emerald-500/40 bg-zinc-950 flex items-center justify-center cursor-pointer" title="CTC Intelligence DB"></div>
         <h1 class="text-xl font-bold text-white pt-1">ระบบฐานข้อมูลสืบสวนและติดตามเป้าหมาย</h1>
-        <p class="text-xs text-zinc-400">Criminal Tracking Center • กรุณายืนยันตัวตนก่อนเข้าถึงฐานข้อมูล</p>
+        <p class="text-xs text-zinc-400">Criminal Tracking Center • เลือกรูปแบบการเข้าใช้งานภารกิจ</p>
       </div>
 
-      <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-semibold text-zinc-300 mb-1.5">ชื่อผู้ใช้งาน (Username)</label>
-          <input type="text" id="login-username" required autocomplete="username" class="dark-input" placeholder="ระบุชื่อผู้ใช้งาน (ค่าเริ่มต้น: admin)" />
+      <!-- ปุ่มเข้าใช้งานทันทีสำหรับลูกทีม (ไม่ต้องกรอก User/Pass - อ่านอย่างเดียว) -->
+      <div class="bg-sky-950/30 border border-sky-800/80 rounded-xl p-4 space-y-2.5">
+        <div class="text-xs font-bold text-sky-300 text-center">สำหรับเจ้าหน้าที่ชุดปฏิบัติการ (User)</div>
+        <button type="button" onclick="enterAsQuickViewer()" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+          <span>เข้าใช้งานทันที (โหมดดูข้อมูลอย่างเดียว)</span>
+        </button>
+        <p class="text-[11px] text-zinc-400 text-center leading-relaxed">
+          ไม่ต้องสมัครหรือกรอกรหัสผ่าน • เปิดดูข้อมูล แผนที่ และหมายจับได้อย่างเดียว ไม่สามารถแก้ไขหรือลบข้อมูลได้
+        </p>
+      </div>
+
+      <!-- จุดกดลับสำหรับเปิดช่องล็อกอิน Admin -->
+      <div class="text-center pt-1">
+        <button type="button" onclick="toggleAdminLoginBox()" class="text-[11px] text-zinc-600 hover:text-zinc-400 transition select-none">
+          • สำหรับผู้ดูแลระบบ •
+        </button>
+      </div>
+
+      <!-- ฟอร์มเข้าสู่ระบบสำหรับ Admin (ซ่อนไว้เป็นค่าเริ่มต้น) -->
+      <form id="admin-login-form-box" onsubmit="handleAdminLoginSubmit(event)" class="hidden bg-black/60 border border-zinc-800 rounded-xl p-4 space-y-3 animate-fade">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-300">🔐 เข้าสู่ระบบผู้ดูแล (Admin — แก้ไข/จัดการข้อมูล)</span>
+          <button type="button" onclick="toggleAdminLoginBox()" class="text-xs text-zinc-500 hover:text-white">✕</button>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-zinc-300 mb-1.5">รหัสผ่าน (Password)</label>
-          <input type="password" id="login-password" required autocomplete="current-password" class="dark-input" placeholder="ระบุรหัสผ่าน (ค่าเริ่มต้น: 1234)" />
+          <label class="block text-xs font-semibold text-zinc-300 mb-1">รหัสผ่าน Admin (Admin Password)</label>
+          <input type="password" id="login-admin-password" required autocomplete="current-password" class="dark-input text-xs" placeholder="ระบุรหัสผ่านผู้ดูแลระบบ" />
         </div>
         <div id="login-error-msg" class="hidden text-xs font-bold text-rose-400 bg-rose-950/40 border border-rose-800 rounded-lg px-3 py-2 text-center">
-          ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง
+          รหัสผ่าน Admin ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg transition">
-          เข้าสู่ระบบฐานข้อมูล (Login)
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-lg transition">
+          เข้าสู่ระบบโหมดแก้ไข (Admin Login)
         </button>
       </form>
-
-      <div class="pt-3 border-t border-zinc-800 text-center text-[11px] text-zinc-500">
-        บัญชีเริ่มต้นสำหรับเจ้าหน้าที่: <span class="text-zinc-300 font-semibold">admin</span> / รหัสผ่าน: <span class="text-zinc-300 font-semibold">1234</span><br/>
-        (สามารถเปลี่ยนรหัสผ่านได้ภายในระบบหลังเข้าสู่ระบบ)
-      </div>
     </div>
   </div>
 
-  <!-- MODAL: CHANGE PASSWORD (เปลี่ยนรหัสผ่านเจ้าหน้าที่) -->
+  <!-- MODAL: CHANGE PASSWORD (เปลี่ยนรหัสผ่าน Admin) -->
   <div id="change-password-modal" class="fixed inset-0 z-50 bg-black/90 hidden items-center justify-center p-4">
     <div class="bg-zinc-900 border border-zinc-700 rounded-xl max-w-md w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
-        <h3 class="text-base font-bold text-white">ตั้งค่าชื่อผู้ใช้และรหัสผ่านใหม่</h3>
+        <h3 class="text-base font-bold text-white">เปลี่ยนรหัสผ่านผู้ดูแลระบบ (Admin)</h3>
         <button onclick="closeChangePasswordModal()" class="text-zinc-400 hover:text-white text-sm font-bold">✕</button>
       </div>
       <form onsubmit="handleChangePasswordSubmit(event)" class="space-y-3">
         <div>
-          <label class="block text-xs font-semibold text-zinc-300 mb-1">ชื่อผู้ใช้งานใหม่ (Username)</label>
-          <input type="text" id="new-auth-username" required class="dark-input text-xs" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-zinc-300 mb-1">รหัสผ่านใหม่ (New Password)</label>
+          <label class="block text-xs font-semibold text-zinc-300 mb-1">รหัสผ่าน Admin ใหม่ (New Password)</label>
           <input type="password" id="new-auth-password" required class="dark-input text-xs" placeholder="ระบุรหัสผ่านใหม่" />
         </div>
         <div>
@@ -180,12 +190,15 @@
         <button onclick="exportBackupJson()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 text-white border border-zinc-700 hover:bg-zinc-800 transition" title="สำรองข้อมูลทั้งหมดเป็นไฟล์ .json">
           สำรองข้อมูล
         </button>
-        <label class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 text-white border border-zinc-700 hover:bg-zinc-800 transition cursor-pointer" title="นำเข้าข้อมูลจากไฟล์สำรอง .json">
+        <label id="btn-import-json" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 text-white border border-zinc-700 hover:bg-zinc-800 transition cursor-pointer" title="นำเข้าข้อมูลจากไฟล์สำรอง .json">
           นำเข้าไฟล์
           <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden" />
         </label>
-        <button onclick="openChangePasswordModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 text-purple-300 border border-purple-800/70 hover:bg-purple-950/50 transition" title="เปลี่ยนรหัสผ่านเข้าสู่ระบบ">
-          ตั้งรหัสผ่าน
+        <button id="btn-change-pass" onclick="openChangePasswordModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 text-purple-300 border border-purple-800/70 hover:bg-purple-950/50 transition" title="เปลี่ยนรหัสผ่าน Admin">
+          ตั้งรหัสผ่าน Admin
+        </button>
+        <button id="btn-wipe-mission" onclick="wipeAllMissionData()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-950 text-amber-200 border border-amber-700 hover:bg-amber-900 transition" title="ล้างข้อมูลทั้งหมดเมื่อเสร็จสิ้นภารกิจ">
+          ล้างข้อมูลจบภารกิจ
         </button>
         <button onclick="handleLogout()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-950 text-rose-200 border border-rose-800 hover:bg-rose-900 transition" title="ออกจากระบบและล็อกหน้าจอ">
           ออกจากระบบ
@@ -292,180 +305,72 @@
     }
 
     // ==========================================
-    // CUSTOM CTC RADAR SHIELD APP ICON (SVG)
+    // 0. AUTHENTICATION & ROLE ACCESS (QUICK VIEWER + ADMIN PASSWORD)
     // ==========================================
-    const CTC_RADAR_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="100%" height="100%">
-      <defs>
-        <radialGradient id="bgRad" cx="50%" cy="50%" r="55%">
-          <stop offset="0%" stop-color="#0d2622"/>
-          <stop offset="65%" stop-color="#0a1618"/>
-          <stop offset="100%" stop-color="#080c0e"/>
-        </radialGradient>
-        <linearGradient id="frameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#6ee7b7"/>
-          <stop offset="50%" stop-color="#38bdf8"/>
-          <stop offset="100%" stop-color="#10b981"/>
-        </linearGradient>
-        <linearGradient id="sweepGrad" x1="50%" y1="50%" x2="100%" y2="15%">
-          <stop offset="0%" stop-color="#10b981" stop-opacity="0"/>
-          <stop offset="65%" stop-color="#34d399" stop-opacity="0.22"/>
-          <stop offset="100%" stop-color="#6ee7b7" stop-opacity="0.65"/>
-        </linearGradient>
-        <linearGradient id="ctcTextGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#ffffff"/>
-          <stop offset="52%" stop-color="#e0f2fe"/>
-          <stop offset="100%" stop-color="#38bdf8"/>
-        </linearGradient>
-        <linearGradient id="shieldBorder" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#bae6fd"/>
-          <stop offset="100%" stop-color="#38bdf8"/>
-        </linearGradient>
-        <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
-          <feGaussianBlur stdDeviation="2.5" result="blur"/>
-          <feMerge>
-            <feMergeNode in="blur"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>
-      </defs>
+    const ADMIN_PASS_KEY = 'ctc_admin_password_v3';
+    const AUTH_SESSION_ROLE_KEY = 'ctc_session_role_v3';
 
-      <!-- Rounded App Icon Container -->
-      <rect x="4" y="4" width="232" height="232" rx="46" fill="url(#bgRad)" stroke="url(#frameGrad)" stroke-width="5"/>
-      <rect x="11" y="11" width="218" height="218" rx="40" fill="none" stroke="#1e293b" stroke-width="1.5"/>
-
-      <!-- Radar Sweep Sector -->
-      <path d="M120,120 L120,30 A90,90 0 0,1 186,58 Z" fill="url(#sweepGrad)"/>
-      <line x1="120" y1="120" x2="186" y2="58" stroke="#6ee7b7" stroke-width="2.5" filter="url(#glow)"/>
-
-      <!-- Radar Concentric Rings & Crosshairs -->
-      <circle cx="120" cy="120" r="90" fill="none" stroke="#34d399" stroke-width="2.2" opacity="0.85"/>
-      <circle cx="120" cy="120" r="68" fill="none" stroke="#34d399" stroke-width="1.1" opacity="0.45"/>
-      <circle cx="120" cy="120" r="46" fill="none" stroke="#34d399" stroke-width="1" opacity="0.35"/>
-      <path d="M22,120 H44 M196,120 H218 M120,22 V38 M120,202 V218" stroke="#6ee7b7" stroke-width="2.5" stroke-linecap="round"/>
-
-      <!-- Network Constellation Nodes & Lines -->
-      <g stroke="#38bdf8" stroke-width="1.1" opacity="0.7">
-        <line x1="44" y1="42" x2="72" y2="68"/>
-        <line x1="72" y1="68" x2="66" y2="115"/>
-        <line x1="66" y1="115" x2="45" y2="195"/>
-        <line x1="186" y1="58" x2="204" y2="42"/>
-        <line x1="186" y1="58" x2="192" y2="95"/>
-        <line x1="192" y1="95" x2="170" y2="112"/>
-        <line x1="170" y1="112" x2="196" y2="165"/>
-        <line x1="192" y1="95" x2="212" y2="128"/>
-        <line x1="72" y1="175" x2="120" y2="194"/>
-        <line x1="120" y1="194" x2="168" y2="174"/>
-        <line x1="168" y1="174" x2="196" y2="165"/>
-      </g>
-      <g fill="#7dd3fc" filter="url(#glow)">
-        <circle cx="44" cy="42" r="3.2" fill="none" stroke="#6ee7b7" stroke-width="1.5"/>
-        <circle cx="72" cy="68" r="3"/>
-        <circle cx="204" cy="42" r="3"/>
-        <circle cx="192" cy="95" r="3.5"/>
-        <circle cx="170" cy="112" r="2.8"/>
-        <circle cx="45" cy="195" r="3.2" fill="none" stroke="#6ee7b7" stroke-width="1.5"/>
-        <circle cx="72" cy="175" r="2.8"/>
-        <circle cx="120" cy="194" r="3.5" fill="#6ee7b7"/>
-        <circle cx="168" cy="174" r="2.8"/>
-        <circle cx="196" cy="165" r="2.8" fill="none" stroke="#6ee7b7" stroke-width="1.4"/>
-      </g>
-
-      <!-- Top Security Shield with Target Crosshair -->
-      <g transform="translate(120, 68)">
-        <path d="M0,-30 L26,-20 L26,2 C26,18 13,29 0,34 C-13,29 -26,18 -26,2 L-26,-20 Z" fill="#09151a" stroke="url(#shieldBorder)" stroke-width="3.2"/>
-        <path d="M0,-23 L20,-15 L20,1 C20,13 10,22 0,26 C-10,22 -20,13 -20,1 L-20,-15 Z" fill="#0f292e" stroke="#34d399" stroke-width="1" opacity="0.8"/>
-        <circle cx="0" cy="1" r="11" fill="none" stroke="#6ee7b7" stroke-width="2.2"/>
-        <line x1="-16" y1="1" x2="-6" y2="1" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round"/>
-        <line x1="6" y1="1" x2="16" y2="1" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round"/>
-        <line x1="0" y1="-15" x2="0" y2="-5" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round"/>
-        <line x1="0" y1="7" x2="0" y2="17" stroke="#6ee7b7" stroke-width="2.2" stroke-linecap="round"/>
-        <circle cx="0" cy="1" r="3.5" fill="#7dd3fc"/>
-      </g>
-
-      <!-- Center Bold CTC Title -->
-      <text x="120" y="148" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="54" letter-spacing="2" fill="url(#ctcTextGrad)" stroke="#041318" stroke-width="1.5" paint-order="stroke">CTC</text>
-
-      <!-- Subtitle INTELLIGENCE DB -->
-      <text x="120" y="173" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="16.5" letter-spacing="1.2" fill="#bae6fd">INTELLIGENCE DB</text>
-    </svg>`;
-
-    function applyCustomAppIcons() {
-      const loginLogo = document.getElementById('login-logo-container');
-      const headerLogo = document.getElementById('header-logo-container');
-      if (loginLogo) loginLogo.innerHTML = CTC_RADAR_ICON_SVG;
-      if (headerLogo) headerLogo.innerHTML = CTC_RADAR_ICON_SVG;
-
-      // Render SVG to high-res PNG Data URL because iOS Safari ignores SVG in apple-touch-icon
-      const svgBlob = new Blob([CTC_RADAR_ICON_SVG], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(svgBlob);
-      const img = new Image();
-      img.onload = function () {
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = 512;
-          canvas.height = 512;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#080c0e';
-          ctx.fillRect(0, 0, 512, 512);
-          ctx.drawImage(img, 0, 0, 512, 512);
-          const pngDataUrl = canvas.toDataURL('image/png');
-
-          const appleIcon = document.getElementById('apple-touch-icon-link');
-          if (appleIcon) appleIcon.href = pngDataUrl;
-
-          const favIcon = document.getElementById('favicon-link');
-          if (favIcon) favIcon.href = pngDataUrl;
-
-          const manifestObj = {
-            name: 'ระบบฐานข้อมูลสืบสวนและติดตามเป้าหมาย CTC',
-            short_name: 'CTC DB',
-            start_url: '.',
-            display: 'standalone',
-            background_color: '#000000',
-            theme_color: '#000000',
-            icons: [
-              { src: pngDataUrl, sizes: '180x180', type: 'image/png' },
-              { src: pngDataUrl, sizes: '512x512', type: 'image/png' }
-            ]
-          };
-          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
-          const manifestLink = document.getElementById('pwa-manifest-link');
-          if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
-        } catch (err) {
-          console.warn('PNG icon conversion warning:', err);
-        } finally {
-          URL.revokeObjectURL(url);
-        }
-      };
-      img.src = url;
+    function getAdminPassword() {
+      try {
+        const saved = localStorage.getItem(ADMIN_PASS_KEY);
+        if (saved && saved.trim()) return saved.trim();
+      } catch (e) { console.error(e); }
+      return '1234';
     }
 
-    // ==========================================
-    // 0. AUTHENTICATION & SESSION MANAGEMENT
-    // ==========================================
-    const AUTH_CRED_KEY = 'ctc_auth_credentials_v1';
-    const AUTH_SESSION_KEY = 'ctc_auth_logged_in_v1';
+    function applyRolePermissionsUI(role) {
+      const isViewerAccount = role === 'viewer';
+      isMasterMode = !isViewerAccount;
 
-    function getStoredCredentials() {
-      try {
-        const raw = localStorage.getItem(AUTH_CRED_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && parsed.username && parsed.password) return parsed;
+      const badge = document.getElementById('role-badge');
+      const toggleBtn = document.getElementById('btn-toggle-role');
+      const vaultBtn = document.getElementById('btn-open-vault');
+      const createBtn = document.getElementById('btn-create-target');
+      const delBtn = document.getElementById('btn-delete-target');
+      const importBtn = document.getElementById('btn-import-json');
+      const changePassBtn = document.getElementById('btn-change-pass');
+      const wipeBtn = document.getElementById('btn-wipe-mission');
+
+      if (isViewerAccount) {
+        if (badge) {
+          badge.textContent = 'โหมดดูข้อมูลอย่างเดียว (User)';
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-950 text-sky-300 border border-sky-700';
         }
-      } catch (e) { console.error(e); }
-      return { username: 'admin', password: '1234' };
+        if (toggleBtn) toggleBtn.classList.add('hidden');
+        if (vaultBtn) vaultBtn.classList.add('hidden');
+        if (createBtn) createBtn.classList.add('hidden');
+        if (delBtn) delBtn.classList.add('hidden');
+        if (importBtn) importBtn.classList.add('hidden');
+        if (changePassBtn) changePassBtn.classList.add('hidden');
+        if (wipeBtn) wipeBtn.classList.add('hidden');
+      } else {
+        if (badge) {
+          badge.textContent = 'โหมดผู้ดูแลระบบ (Admin)';
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700';
+        }
+        if (toggleBtn) {
+          toggleBtn.classList.remove('hidden');
+          toggleBtn.textContent = 'สลับเป็นโหมดดูข้อมูล';
+        }
+        if (vaultBtn) vaultBtn.classList.remove('hidden');
+        if (createBtn) createBtn.classList.remove('hidden');
+        if (delBtn) delBtn.classList.remove('hidden');
+        if (importBtn) importBtn.classList.remove('hidden');
+        if (changePassBtn) changePassBtn.classList.remove('hidden');
+        if (wipeBtn) wipeBtn.classList.remove('hidden');
+      }
     }
 
     function checkAuthAndShowScreen() {
-      const isLoggedIn = sessionStorage.getItem(AUTH_SESSION_KEY) === 'true';
+      const role = sessionStorage.getItem(AUTH_SESSION_ROLE_KEY);
       const gate = document.getElementById('login-gate-screen');
       const shell = document.getElementById('main-app-shell');
       if (!gate || !shell) return;
 
-      if (isLoggedIn) {
+      if (role === 'viewer' || role === 'admin') {
         gate.classList.add('hidden');
         shell.classList.remove('hidden');
+        applyRolePermissionsUI(role);
         loadTargetsFromStorage();
         switchView('directory');
       } else {
@@ -474,40 +379,49 @@
       }
     }
 
-    window.handleLoginSubmit = function (e) {
-      e.preventDefault();
-      const u = (document.getElementById('login-username')?.value || '').trim();
-      const p = (document.getElementById('login-password')?.value || '').trim();
-      const errEl = document.getElementById('login-error-msg');
-      const creds = getStoredCredentials();
+    window.enterAsQuickViewer = function () {
+      sessionStorage.setItem(AUTH_SESSION_ROLE_KEY, 'viewer');
+      checkAuthAndShowScreen();
+      showToast('เข้าสู่ระบบในโหมดดูข้อมูลอย่างเดียว (User)');
+    };
 
-      if (u === creds.username && p === creds.password) {
+    window.toggleAdminLoginBox = function () {
+      const box = document.getElementById('admin-login-form-box');
+      if (!box) return;
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        const inp = document.getElementById('login-admin-password');
+        if (inp) inp.focus();
+      }
+    };
+
+    window.handleAdminLoginSubmit = function (e) {
+      e.preventDefault();
+      const p = (document.getElementById('login-admin-password')?.value || '').trim();
+      const errEl = document.getElementById('login-error-msg');
+      if (p === getAdminPassword()) {
         if (errEl) errEl.classList.add('hidden');
-        sessionStorage.setItem(AUTH_SESSION_KEY, 'true');
+        sessionStorage.setItem(AUTH_SESSION_ROLE_KEY, 'admin');
         checkAuthAndShowScreen();
-        showToast(`ยินดีต้อนรับเข้าสู่ระบบ CTC (${u})`);
+        showToast('เข้าสู่ระบบผู้ดูแล (Admin) เรียบร้อยแล้ว');
       } else {
         if (errEl) errEl.classList.remove('hidden');
       }
     };
 
     window.handleLogout = function () {
-      sessionStorage.removeItem(AUTH_SESSION_KEY);
-      const uEl = document.getElementById('login-username');
-      const pEl = document.getElementById('login-password');
-      if (uEl) uEl.value = '';
+      sessionStorage.removeItem(AUTH_SESSION_ROLE_KEY);
+      const pEl = document.getElementById('login-admin-password');
       if (pEl) pEl.value = '';
       checkAuthAndShowScreen();
-      showToast('ออกจากระบบและล็อกหน้าจอเรียบร้อยแล้ว');
+      showToast('ออกจากระบบเรียบร้อยแล้ว');
     };
 
     window.openChangePasswordModal = function () {
+      if (sessionStorage.getItem(AUTH_SESSION_ROLE_KEY) !== 'admin') return;
       const modal = document.getElementById('change-password-modal');
-      const uInput = document.getElementById('new-auth-username');
       const pInput = document.getElementById('new-auth-password');
       const cInput = document.getElementById('confirm-auth-password');
-      const creds = getStoredCredentials();
-      if (uInput) uInput.value = creds.username;
       if (pInput) pInput.value = '';
       if (cInput) cInput.value = '';
       if (modal) {
@@ -526,22 +440,123 @@
 
     window.handleChangePasswordSubmit = function (e) {
       e.preventDefault();
-      const newU = (document.getElementById('new-auth-username')?.value || '').trim();
       const newP = (document.getElementById('new-auth-password')?.value || '').trim();
       const confP = (document.getElementById('confirm-auth-password')?.value || '').trim();
-
-      if (!newU || !newP) {
-        showToast('กรุณากรอกชื่อผู้ใช้งานและรหัสผ่านให้ครบถ้วน');
+      if (!newP) {
+        showToast('กรุณากรอกรหัสผ่าน Admin ใหม่');
         return;
       }
       if (newP !== confP) {
         showToast('รหัสผ่านใหม่ทั้ง 2 ช่องไม่ตรงกัน');
         return;
       }
-      localStorage.setItem(AUTH_CRED_KEY, JSON.stringify({ username: newU, password: newP }));
+      localStorage.setItem(ADMIN_PASS_KEY, newP);
       closeChangePasswordModal();
-      showToast('บันทึกรหัสผ่านใหม่เรียบร้อยแล้ว');
+      showToast('บันทึกรหัสผ่าน Admin ใหม่เรียบร้อยแล้ว');
     };
+
+    window.wipeAllMissionData = function () {
+      if (sessionStorage.getItem(AUTH_SESSION_ROLE_KEY) !== 'admin') return;
+      if (!confirm('⚠️ ยืนยันการล้างข้อมูลเป้าหมายทั้งหมดในเครื่องนี้เพื่อทำลายข้อมูลหลังจบภารกิจใช่หรือไม่? (ไม่สามารถกู้คืนได้หากไม่ได้สำรองไฟล์ไว้)')) return;
+      targets = [];
+      localStorage.removeItem(STORAGE_KEY);
+      saveTargetsToStorage();
+      currentTargetId = null;
+      switchView('directory');
+      showToast('ล้างข้อมูลทั้งหมดเรียบร้อยแล้ว');
+    };
+
+    function applyCustomAppIcons() {
+      const svgMarkup = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+          <defs>
+            <radialGradient id="bgGrad" cx="50%" cy="50%" r="55%">
+              <stop offset="0%" stop-color="#062822"/>
+              <stop offset="65%" stop-color="#071316"/>
+              <stop offset="100%" stop-color="#05080a"/>
+            </radialGradient>
+            <linearGradient id="sweepGrad" x1="50%" y1="50%" x2="90%" y2="15%">
+              <stop offset="0%" stop-color="#10b981" stop-opacity="0.0"/>
+              <stop offset="100%" stop-color="#34d399" stop-opacity="0.55"/>
+            </linearGradient>
+            <linearGradient id="ctcTextGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="55%" stop-color="#bae6fd"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+            <linearGradient id="shieldBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#7dd3fc"/>
+              <stop offset="100%" stop-color="#10b981"/>
+            </linearGradient>
+          </defs>
+          <rect x="10" y="10" width="492" height="492" rx="96" fill="url(#bgGrad)" stroke="#4b6b64" stroke-width="14"/>
+          <path d="M256 256 L256 56 A200 200 0 0 1 420 140 Z" fill="url(#sweepGrad)"/>
+          <circle cx="256" cy="256" r="200" fill="none" stroke="#34d399" stroke-width="3.5" stroke-opacity="0.85"/>
+          <circle cx="256" cy="256" r="152" fill="none" stroke="#34d399" stroke-width="2" stroke-opacity="0.45"/>
+          <circle cx="256" cy="256" r="104" fill="none" stroke="#34d399" stroke-width="2" stroke-opacity="0.35"/>
+          <line x1="256" y1="36" x2="256" y2="476" stroke="#34d399" stroke-width="3" stroke-opacity="0.65"/>
+          <line x1="36" y1="256" x2="476" y2="256" stroke="#34d399" stroke-width="3" stroke-opacity="0.65"/>
+          <polyline points="110,145 165,195 210,155 320,175 395,135 425,215 360,335 256,390 145,345 110,235" fill="none" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.5"/>
+          <circle cx="165" cy="195" r="5" fill="#38bdf8"/>
+          <circle cx="395" cy="135" r="6" fill="#67e8f9"/>
+          <circle cx="425" cy="215" r="5" fill="#34d399"/>
+          <circle cx="360" cy="335" r="6" fill="#38bdf8"/>
+          <circle cx="256" cy="390" r="6" fill="#34d399"/>
+          <path d="M256 68 L314 92 L314 146 C314 186 288 214 256 230 C224 214 198 186 198 146 L198 92 Z" fill="#07191e" stroke="url(#shieldBorder)" stroke-width="7"/>
+          <circle cx="256" cy="146" r="26" fill="none" stroke="#34d399" stroke-width="5"/>
+          <line x1="256" y1="108" x2="256" y2="184" stroke="#34d399" stroke-width="4.5"/>
+          <line x1="218" y1="146" x2="294" y2="146" stroke="#34d399" stroke-width="4.5"/>
+          <circle cx="256" cy="146" r="8" fill="#38bdf8"/>
+          <text x="256" y="316" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="112" fill="url(#ctcTextGrad)" text-anchor="middle" letter-spacing="4">CTC</text>
+          <text x="256" y="366" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="33" fill="#a5f3fc" text-anchor="middle" letter-spacing="2">INTELLIGENCE DB</text>
+        </svg>
+      `;
+
+      const loginLogo = document.getElementById('login-logo-container');
+      const headerLogo = document.getElementById('header-logo-container');
+      if (loginLogo) loginLogo.innerHTML = svgMarkup.replace('width="512" height="512"', 'class="w-full h-full object-cover"');
+      if (headerLogo) headerLogo.innerHTML = svgMarkup.replace('width="512" height="512"', 'class="w-full h-full object-cover"');
+
+      const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 512, 512);
+          const pngDataUrl = canvas.toDataURL('image/png');
+
+          const appleLink = document.getElementById('apple-touch-icon-link');
+          const favLink = document.getElementById('favicon-link');
+          if (appleLink) appleLink.href = pngDataUrl;
+          if (favLink) favLink.href = pngDataUrl;
+
+          const manifestObj = {
+            name: 'ระบบฐานข้อมูลสืบสวนและติดตามเป้าหมาย CTC',
+            short_name: 'CTC DB',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#000000',
+            theme_color: '#000000',
+            icons: [
+              { src: pngDataUrl, sizes: '192x192', type: 'image/png' },
+              { src: pngDataUrl, sizes: '512x512', type: 'image/png' }
+            ]
+          };
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+          const manifestLink = document.getElementById('pwa-manifest-link');
+          if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+        } catch (err) {
+          console.warn('PNG icon conversion warning:', err);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      };
+      img.src = url;
+    }
 
     // ==========================================
     // 1. DEFAULT ASSETS & STORAGE STATE
@@ -924,6 +939,10 @@
     }
 
     function toggleAccessMode() {
+      if (sessionStorage.getItem(AUTH_SESSION_ROLE_KEY) !== 'admin') {
+        showToast('บัญชีผู้ใช้งานทั่วไปสามารถดูข้อมูลได้อย่างเดียว');
+        return;
+      }
       isMasterMode = !isMasterMode;
       const badge = document.getElementById('role-badge');
       const toggleBtn = document.getElementById('btn-toggle-role');
@@ -932,7 +951,7 @@
       const delBtn = document.getElementById('btn-delete-target');
 
       if (isMasterMode) {
-        badge.textContent = 'โหมดแก้ไข (Master)';
+        badge.textContent = 'โหมดผู้ดูแลระบบ (Admin)';
         badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700';
         toggleBtn.textContent = 'สลับเป็นโหมดดูข้อมูล';
         if (vaultBtn) vaultBtn.classList.remove('hidden');
@@ -2904,6 +2923,14 @@
             saveTargetsToStorage();
             switchView('directory');
             showToast(`นำเข้าข้อมูลสำเร็จ ${targets.length} เป้าหมาย`);
+          } else if (parsed && Array.isArray(parsed.targets)) {
+            targets = parsed.targets.map(normalizeTarget);
+            saveTargetsToStorage();
+            if (Array.isArray(parsed.users) && parsed.users.length > 0) {
+              saveAllUsers(parsed.users);
+            }
+            switchView('directory');
+            showToast(`นำเข้าข้อมูล ${targets.length} เป้าหมาย และอัปเดตบัญชีผู้ใช้งานสำเร็จ`);
           }
         } catch (err) {
           showToast('ไฟล์สำรองข้อมูลไม่ถูกต้อง');
